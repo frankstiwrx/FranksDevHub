@@ -7,15 +7,11 @@ fn main() {
     println!("Hello, {}!", nome);
 
     let mut quantidade = 0;
-   
-   quantidade = cadastrar_projeto(quantidade);
-
-    exibir_quantidade(50);
-    exibir_quantidade(100);
-    exibir_quantidade(200);
 
     println!("Valor original: {}",quantidade)
 }
+
+//cabeçalho
 
 fn exibir_cabecalho() {
     println!("==========================");
@@ -27,15 +23,45 @@ fn exibir_quantidade(quantidade: i32) {
     println!("Projetos cadastrados: {}", quantidade);
 }
 
-fn cadastrar_projeto(quantidade: i32) -> i32 {
-    quantidade + 1
+//cadastrar projeto
+
+fn cadastrar_projeto(quantidade: i32 , n: i32) -> i32 { 
+
+if(n>0)
+{
+    quantidade + n
+
+}else{
+    
+    println!("Quantidade inválida.");
+    quantidade
+}
 }
 
-fn remover_projeto(quantidade: i32) -> i32 {
-    if(quantidade>0) {
-        quantidade - 1
-    } else {
-        println!("Não é possível remover projetos, quantidade já é zero.");
+//remover projeto
+
+fn remover_projeto(quantidade: i32, n: i32) -> i32 {
+    if(n>0 && n<=quantidade){
+        
+        quantidade - n
+    }else if(n<0){
+        
+        println!("Quantidade de itens inválida. razão: valor negativo.");
         quantidade
-    }
+    }else if(n>quantidade){
+        
+        println!("Quantidade de itens inválida. razão: valor maior que a quantidade cadastrada.");
+        quantidade
+        
+    }else {
+        println!("Quantidade inválida.");
+        quantidade
+    }   
 }
+
+// função soma
+
+fn somar(a:i32,b:i32) -> i32 {
+    a + b
+}
+
