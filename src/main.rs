@@ -1,35 +1,74 @@
 use std::io;
 
-struct Projeto {
-    id: u32,
-    nome: String,
-}
+mod modelo;
+mod armazenamento;
+
+use modelo::Projeto;
 
 fn main() {
-    let mut projetos: Vec<Projeto> = Vec::new();
-    let mut proximo_id = 1;
+    let mut dados = match armazenamento::carregar() {
+        Ok(dados) => dados,
+        Err(erro) => {
+            println!("Erro ao carregar projetos: {}", erro);
+            return;
+        }
+    };
+
+    let mut alteracao_pendente = false;
 
     exibir_cabecalho();
 
     loop {
-        exibir_quantidade(projetos.len());
+        exibir_quantidade(dados.projetos.len());
         exibir_menu();
 
         let Some(opcao) = ler_texto("Escolha uma opção:") else {
             break;
         };
 
-        match opcao.as_str() {
+        let alterado = match opcao.as_str() {
             "1" => {
-                if cadastrar_projeto(&mut projetos, proximo_id) {
-                    proximo_id += 1;
+                if cadastrar_projeto(
+                    &mut dados.projetos,
+                    dados.proximo_id,
+                ) {
+                    dados.proximo_id += 1;
+                    true
+                } else {
+                    false
                 }
             }
-            "2" => listar_projetos(&projetos),
-            "3" => editar_projeto(&mut projetos),
-            "4" => remover_projeto(&mut projetos),
+            "2" => {
+                listar_projetos(&dados.projetos);
+                false
+            }
+            "3" => editar_projeto(&mut dados.projetos),
+            "4" => remover_projeto(&mut dados.projetos),
             "0" => break,
-            _ => println!("Opção inválida."),
+            _ => {
+                println!("Opção inválida.");
+                false
+            }
+        };
+
+        if alterado {
+            alteracao_pendente = true;
+
+            match armazenamento::salvar(&dados) {
+                Ok(()) => {
+                    println!("Dados salvos!");
+                    alteracao_pendente = false;
+                }
+                Err(erro) => {
+                    println!("Erro ao salvar: {}", erro);
+                }
+            }
+        }
+    }
+
+    if alteracao_pendente {
+        if let Err(erro) = armazenamento::salvar(&dados) {
+            println!("Atenção: alterações não salvas: {}", erro);
         }
     }
 
@@ -120,44 +159,54 @@ fn listar_projetos(projetos: &[Projeto]) {
 }
 
 // Editar projeto
-fn editar_projeto(projetos: &mut [Projeto]) {
+fn editar_projeto(projetos: &mut [Projeto]) -> bool {
     listar_projetos(projetos);
 
     let Some(id) = ler_id() else {
-        return;
+        return false;
     };
 
-    if let Some(projeto) = projetos.iter_mut().find(|p| p.id == id) {
+    if let Some(projeto) = projetos
+        .iter_mut()
+        .find(|p| p.id == id)
+    {
         let Some(nome) = ler_texto("Novo nome:") else {
-            return;
+            return false;
         };
 
         if nome.is_empty() {
             println!("O nome não pode ser vazio.");
-            return;
+            return false;
         }
 
         projeto.nome = nome;
 
         println!("Projeto atualizado!");
+        true
     } else {
         println!("Projeto não encontrado.");
+        false
     }
 }
 
 // Remover projeto
-fn remover_projeto(projetos: &mut Vec<Projeto>) {
+fn remover_projeto(projetos: &mut Vec<Projeto>) -> bool {
     listar_projetos(projetos);
 
     let Some(id) = ler_id() else {
-        return;
+        return false;
     };
 
-    if let Some(posicao) = projetos.iter().position(|p| p.id == id) {
+    if let Some(posicao) = projetos
+        .iter()
+        .position(|p| p.id == id)
+    {
         projetos.remove(posicao);
 
         println!("Projeto removido!");
+        true
     } else {
         println!("Projeto não encontrado.");
+        false
     }
 }
