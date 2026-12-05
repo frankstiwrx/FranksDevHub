@@ -1,9 +1,9 @@
-mod tema;
 mod componentes;
 mod dashboard;
 mod menu_lateral;
 mod projetos;
 mod tarefas;
+mod tema;
 
 use eframe::egui;
 
@@ -105,7 +105,6 @@ impl DevHub {
             self.salvar();
         }
     }
-
 }
 
 impl eframe::App for DevHub {
@@ -127,12 +126,10 @@ impl eframe::App for DevHub {
         egui::CentralPanel::default()
             .frame(egui::Frame::new().fill(FUNDO).inner_margin(24))
             .show(ctx, |ui| {
-                egui::ScrollArea::vertical().show(ui, |ui| {
-                    match self.pagina {
-                        Pagina::Dashboard => self.dashboard(ui),
-                        Pagina::Projetos => self.projetos(ui),
-                        Pagina::Tarefas => self.tarefas(ui),
-                    }
+                egui::ScrollArea::vertical().show(ui, |ui| match self.pagina {
+                    Pagina::Dashboard => self.dashboard(ui),
+                    Pagina::Projetos => self.projetos(ui),
+                    Pagina::Tarefas => self.tarefas(ui),
                 });
             });
     }
