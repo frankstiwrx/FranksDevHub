@@ -1,0 +1,148 @@
+
+use eframe::egui;
+
+use super::{DevHub, Pagina};
+use super::tema::*;
+
+fn item_menu(
+    ui: &mut egui::Ui,
+    texto: &str,
+    selecionado: bool,
+) -> bool {
+    let fundo = if selecionado {
+        HOVER
+    } else {
+        MENU
+    };
+
+    let cor = if selecionado {
+        DESTAQUE
+    } else {
+        TEXTO
+    };
+
+    ui.add_sized(
+        [ui.available_width(), 42.0],
+        egui::Button::new(
+            egui::RichText::new(texto)
+                .size(15.0)
+                .color(cor),
+        )
+        .fill(fundo)
+        .stroke(egui::Stroke::NONE)
+        .corner_radius(8),
+    ).clicked()
+}
+
+impl DevHub {
+    pub(super) fn menu_lateral(&mut self, ctx: &egui::Context) {
+        egui::SidePanel::left("menu_lateral")
+            .resizable(false)
+            .exact_width(220.0)
+            .frame(
+                egui::Frame::new()
+                    .fill(MENU)
+                    .inner_margin(16),
+            )
+            .show(ctx, |ui| {
+                ui.add_space(15.0);
+
+                ui.label(
+                    egui::RichText::new("FRANKS")
+                        .size(30.0)
+                        .strong()
+                        .color(DESTAQUE),
+                );
+
+                ui.label(
+                    egui::RichText::new("DEV HUB")
+                        .size(20.0)
+                        .strong()
+                        .color(TEXTO),
+                );
+
+                ui.label(
+                    egui::RichText::new("Developer Workspace")
+                        .size(12.0)
+                        .color(SECUNDARIO),
+                );
+
+                ui.add_space(20.0);
+                ui.separator();
+                ui.add_space(12.0);
+
+                ui.label(
+                    egui::RichText::new("WORKSPACE")
+                        .size(11.0)
+                        .strong()
+                        .color(SECUNDARIO),
+                );
+
+                if item_menu(
+                    ui,
+                    "Dashboard",
+                    self.pagina == Pagina::Dashboard,
+                ) {
+                    self.pagina = Pagina::Dashboard;
+                }
+
+                if item_menu(
+                    ui,
+                    "Projetos",
+                    self.pagina == Pagina::Projetos,
+                ) {
+                    self.pagina = Pagina::Projetos;
+                }
+
+                if item_menu(
+                    ui,
+                    "Tarefas e Roadmap",
+                    self.pagina == Pagina::Tarefas,
+                ) {
+                    self.pagina = Pagina::Tarefas;
+                }
+
+                ui.add_space(20.0);
+                ui.separator();
+
+                ui.label(
+                    egui::RichText::new("EM BREVE")
+                        .size(11.0)
+                        .color(SECUNDARIO),
+                );
+
+                for texto in [
+                    "Sessões",
+                    "GitHub",
+                    "Exportar contexto",
+                    "Configurações",
+                ] {
+                    ui.add_enabled(
+                        false,
+                        egui::Button::new(texto)
+                            .min_size(egui::vec2(
+                                ui.available_width(),
+                                36.0,
+                            )),
+                    );
+                }
+
+                ui.with_layout(
+                    egui::Layout::bottom_up(egui::Align::LEFT),
+                    |ui| {
+                        ui.label(
+                            egui::RichText::new("Powered by Rust")
+                                .size(12.0)
+                                .color(SECUNDARIO),
+                        );
+
+                        ui.label(
+                            egui::RichText::new("FranksDevHub v0.7.0")
+                                .size(12.0)
+                                .color(DESTAQUE),
+                        );
+                    },
+                );
+            });
+    }
+}
