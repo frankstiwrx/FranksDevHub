@@ -5,7 +5,7 @@ use crate::modelo::{Prioridade, Status};
 pub fn exibir_cabecalho() {
     println!("================================");
     println!("         FRANKS DEV HUB");
-    println!("             v0.4.0");
+    println!("             v0.5.0");
     println!("================================");
 }
 
@@ -19,6 +19,7 @@ pub fn exibir_menu(quantidade: usize) {
     println!("[5] Remover projeto");
     println!("[6] Pesquisar projetos");
     println!("[7] Filtrar por status");
+    println!("[8] Gerenciar tarefas e roadmap");
     println!("[0] Sair");
 }
 

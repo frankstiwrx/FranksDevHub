@@ -1,6 +1,7 @@
 mod armazenamento;
 mod modelo;
 mod projetos;
+mod tarefas;
 mod terminal;
 
 use projetos::*;
@@ -53,6 +54,9 @@ fn main() {
                 filtrar_projetos(&dados.projetos);
                 false
             }
+
+            "8" => tarefas::gerenciar_tarefas(&mut dados.projetos),
+
             "0" => break,
             _ => {
                 println!("Opção inválida.");
