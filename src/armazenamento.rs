@@ -1,6 +1,6 @@
+use std::error::Error;
 use std::fs;
 use std::io;
-use std::error::Error;
 
 use crate::modelo::Dados;
 
@@ -13,12 +13,10 @@ pub fn carregar() -> Result<Dados, Box<dyn Error>> {
             let dados = serde_json::from_str(&conteudo)?;
             Ok(dados)
         }
-        Err(erro) if erro.kind() == io::ErrorKind::NotFound => {
-            Ok(Dados {
-                projetos: Vec::new(),
-                proximo_id: 1,
-            })
-        }
+        Err(erro) if erro.kind() == io::ErrorKind::NotFound => Ok(Dados {
+            projetos: Vec::new(),
+            proximo_id: 1,
+        }),
         Err(erro) => Err(erro.into()),
     }
 }
