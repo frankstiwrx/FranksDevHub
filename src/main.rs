@@ -87,10 +87,7 @@ fn ler_id() -> Option<u32> {
 }
 
 // Cadastrar projeto
-fn cadastrar_projeto(
-    projetos: &mut Vec<Projeto>,
-    id: u32,
-) -> bool {
+fn cadastrar_projeto(projetos: &mut Vec<Projeto>, id: u32) -> bool {
     let Some(nome) = ler_texto("Nome do projeto:") else {
         return false;
     };
@@ -130,10 +127,7 @@ fn editar_projeto(projetos: &mut [Projeto]) {
         return;
     };
 
-    if let Some(projeto) = projetos
-        .iter_mut()
-        .find(|p| p.id == id)
-    {
+    if let Some(projeto) = projetos.iter_mut().find(|p| p.id == id) {
         let Some(nome) = ler_texto("Novo nome:") else {
             return;
         };
@@ -159,10 +153,7 @@ fn remover_projeto(projetos: &mut Vec<Projeto>) {
         return;
     };
 
-    if let Some(posicao) = projetos
-        .iter()
-        .position(|p| p.id == id)
-    {
+    if let Some(posicao) = projetos.iter().position(|p| p.id == id) {
         projetos.remove(posicao);
 
         println!("Projeto removido!");
