@@ -519,6 +519,7 @@ fn main() -> eframe::Result<()> {
 
             visual.selection.bg_fill = egui::Color32::from_rgb(55, 65, 81);
 
+            cc.egui_ctx.set_theme(egui::Theme::Dark);
             cc.egui_ctx.set_visuals(visual);
 
             Ok(Box::new(DevHub::new(dados)))
