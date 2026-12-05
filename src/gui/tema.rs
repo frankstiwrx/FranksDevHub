@@ -72,5 +72,12 @@ pub fn aplicar(ctx: &egui::Context) {
         .text_styles
         .insert(egui::TextStyle::Heading, egui::FontId::proportional(26.0));
 
+    estilo.spacing.scroll = egui::style::ScrollStyle::solid();
+
+    estilo.spacing.scroll.bar_width = 6.0;
+    estilo.spacing.scroll.bar_inner_margin = 8.0;
+    estilo.spacing.scroll.bar_outer_margin = 4.0;
+
+    estilo.spacing.scroll.foreground_color = false;
     ctx.set_style(estilo);
 }
