@@ -511,16 +511,33 @@ fn main() -> eframe::Result<()> {
         "FranksDevHub",
         opcoes,
         Box::new(move |cc| {
+            cc.egui_ctx.set_theme(egui::Theme::Dark);
+
             let mut visual = egui::Visuals::dark();
 
             visual.panel_fill = egui::Color32::from_rgb(17, 21, 29);
 
             visual.window_fill = egui::Color32::from_rgb(23, 28, 38);
 
+            visual.override_text_color = Some(egui::Color32::from_rgb(229, 231, 235));
+
+            visual.widgets.noninteractive.fg_stroke.color = egui::Color32::from_rgb(160, 170, 187);
+
+            visual.widgets.inactive.bg_fill = egui::Color32::from_rgb(32, 38, 49);
+
+            visual.widgets.hovered.bg_fill = egui::Color32::from_rgb(48, 56, 71);
+
             visual.selection.bg_fill = egui::Color32::from_rgb(55, 65, 81);
 
-            cc.egui_ctx.set_theme(egui::Theme::Dark);
+            visual.extreme_bg_color = egui::Color32::from_rgb(28, 34, 45);
+
             cc.egui_ctx.set_visuals(visual);
+
+            cc.egui_ctx.style_mut(|style| {
+                style.spacing.item_spacing = egui::vec2(10.0, 10.0);
+
+                style.spacing.button_padding = egui::vec2(12.0, 8.0);
+            });
 
             Ok(Box::new(DevHub::new(dados)))
         }),
