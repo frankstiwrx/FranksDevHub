@@ -90,7 +90,7 @@ impl DevHub {
                     );
 
                     ui.label(
-                        egui::RichText::new("FranksDevHub v0.7.0")
+                        egui::RichText::new("FranksDevHub v0.8.0")
                             .size(12.0)
                             .color(DESTAQUE),
                     );

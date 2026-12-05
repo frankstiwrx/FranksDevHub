@@ -1,9 +1,9 @@
+mod tema;
 mod componentes;
 mod dashboard;
 mod menu_lateral;
 mod projetos;
 mod tarefas;
-mod tema;
 
 use eframe::egui;
 
@@ -28,6 +28,7 @@ pub struct DevHub {
     mensagem: String,
     alterado: bool,
     confirmar_exclusao: bool,
+    kanban: tarefas::Kanban,
 }
 
 pub fn configurar_tema(ctx: &egui::Context) {
@@ -45,6 +46,7 @@ impl DevHub {
             mensagem: String::new(),
             alterado: false,
             confirmar_exclusao: false,
+            kanban: tarefas::Kanban::default(),
         }
     }
 
@@ -103,6 +105,7 @@ impl DevHub {
             self.salvar();
         }
     }
+
 }
 
 impl eframe::App for DevHub {
@@ -124,10 +127,12 @@ impl eframe::App for DevHub {
         egui::CentralPanel::default()
             .frame(egui::Frame::new().fill(FUNDO).inner_margin(24))
             .show(ctx, |ui| {
-                egui::ScrollArea::vertical().show(ui, |ui| match self.pagina {
-                    Pagina::Dashboard => self.dashboard(ui),
-                    Pagina::Projetos => self.projetos(ui),
-                    Pagina::Tarefas => self.tarefas(ui),
+                egui::ScrollArea::vertical().show(ui, |ui| {
+                    match self.pagina {
+                        Pagina::Dashboard => self.dashboard(ui),
+                        Pagina::Projetos => self.projetos(ui),
+                        Pagina::Tarefas => self.tarefas(ui),
+                    }
                 });
             });
     }
