@@ -1,6 +1,6 @@
-use eframe::egui;
 use super::DevHub;
-use crate::modelo::{Status, Prioridade};
+use crate::modelo::{Prioridade, Status};
+use eframe::egui;
 
 impl DevHub {
     // Gerenciamento de projetos
@@ -175,5 +175,4 @@ impl DevHub {
             });
         }
     }
-
 }

@@ -1,7 +1,7 @@
-use eframe::egui;
 use super::DevHub;
 use super::tema::DESTAQUE;
 use crate::modelo::StatusTarefa;
+use eframe::egui;
 
 impl DevHub {
     // Visualização de tarefas
