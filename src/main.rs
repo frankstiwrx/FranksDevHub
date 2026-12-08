@@ -79,10 +79,8 @@ fn main() {
         }
     }
 
-    if alteracao_pendente {
-        if let Err(erro) = armazenamento::salvar(&dados) {
-            println!("Atenção: alterações não salvas: {}", erro);
-        }
+    if alteracao_pendente && let Err(erro) = armazenamento::salvar(&dados) {
+        println!("Atenção: alterações não salvas: {}", erro);
     }
 
     println!("Encerrando FranksDevHub...");

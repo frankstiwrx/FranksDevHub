@@ -34,13 +34,13 @@ pub fn aplicar(ctx: &egui::Context) {
 
     estilo.visuals.override_text_color = Some(TEXTO);
 
-    estilo.visuals.widgets.noninteractive.fg_stroke = egui::Stroke::new(1.0, SECUNDARIO);
+    estilo.visuals.widgets.noninteractive.fg_stroke = egui::Stroke::new(1.0_f32, SECUNDARIO);
 
-    estilo.visuals.widgets.noninteractive.bg_stroke = egui::Stroke::new(1.0, BORDA);
+    estilo.visuals.widgets.noninteractive.bg_stroke = egui::Stroke::new(1.0_f32, BORDA);
 
     estilo.visuals.widgets.inactive.bg_fill = CARTAO;
     estilo.visuals.widgets.inactive.weak_bg_fill = CARTAO;
-    estilo.visuals.widgets.inactive.fg_stroke = egui::Stroke::new(1.0, TEXTO);
+    estilo.visuals.widgets.inactive.fg_stroke = egui::Stroke::new(1.0_f32, TEXTO);
 
     estilo.visuals.widgets.hovered.bg_fill = HOVER;
     estilo.visuals.widgets.hovered.weak_bg_fill = HOVER;
@@ -48,7 +48,7 @@ pub fn aplicar(ctx: &egui::Context) {
     estilo.visuals.widgets.active.bg_fill = HOVER;
 
     estilo.visuals.selection.bg_fill = HOVER;
-    estilo.visuals.selection.stroke = egui::Stroke::new(1.0, DESTAQUE);
+    estilo.visuals.selection.stroke = egui::Stroke::new(1.0_f32, DESTAQUE);
 
     estilo.visuals.widgets.inactive.corner_radius = egui::CornerRadius::same(8);
 

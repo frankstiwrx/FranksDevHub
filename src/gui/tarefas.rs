@@ -249,7 +249,7 @@ impl DevHub {
                     .tarefas
                     .iter()
                     .filter(|t| {
-                        &t.status == s && estado.etapa.as_ref().map_or(true, |e| &t.etapa == e)
+                        &t.status == s && estado.etapa.as_ref().is_none_or(|e| &t.etapa == e)
                     })
                     .map(|t| t.id)
                     .collect()

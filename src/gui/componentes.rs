@@ -4,7 +4,7 @@ use eframe::egui;
 pub fn cartao(ui: &mut egui::Ui, conteudo: impl FnOnce(&mut egui::Ui)) {
     egui::Frame::new()
         .fill(CARTAO)
-        .stroke(egui::Stroke::new(1.0, BORDA))
+        .stroke(egui::Stroke::new(1.0_f32, BORDA))
         .corner_radius(12)
         .inner_margin(16)
         .show(ui, conteudo);
