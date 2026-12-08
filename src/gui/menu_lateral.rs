@@ -115,7 +115,7 @@ impl DevHub {
                     );
 
                     ui.label(
-                        egui::RichText::new("FranksDevHub v0.8.0")
+                        egui::RichText::new(concat!("FranksDevHub v", env!("CARGO_PKG_VERSION")))
                             .size(12.0)
                             .color(DESTAQUE),
                     );
