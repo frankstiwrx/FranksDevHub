@@ -19,6 +19,10 @@ pub fn titulo_pagina(ui: &mut egui::Ui, titulo: &str, subtitulo: &str) {
 }
 
 pub fn indicador(ui: &mut egui::Ui, titulo: &str, valor: usize, largura: f32) {
+    indicador_texto(ui, titulo, &valor.to_string(), largura);
+}
+
+pub fn indicador_texto(ui: &mut egui::Ui, titulo: &str, valor: &str, largura: f32) {
     cartao(ui, |ui| {
         ui.set_width(largura);
         ui.set_min_height(80.0);
@@ -29,7 +33,7 @@ pub fn indicador(ui: &mut egui::Ui, titulo: &str, valor: usize, largura: f32) {
             ui.add_space(4.0);
 
             ui.label(
-                egui::RichText::new(valor.to_string())
+                egui::RichText::new(valor)
                     .size(36.0)
                     .strong()
                     .color(DESTAQUE),
@@ -48,12 +52,18 @@ pub fn botao_primario(ui: &mut egui::Ui, texto: &str) -> egui::Response {
 
 pub fn progresso(ui: &mut egui::Ui, percentual: f32) {
     let percentual = percentual.clamp(0.0, 100.0);
+    barra(ui, "Progresso", &format!("{:.0}%", percentual), percentual);
+}
+
+/// Barra horizontal com rótulo à esquerda e valor à direita.
+pub fn barra(ui: &mut egui::Ui, rotulo: &str, valor: &str, percentual: f32) {
+    let percentual = percentual.clamp(0.0, 100.0);
 
     ui.horizontal(|ui| {
-        ui.label(egui::RichText::new("Progresso").color(SECUNDARIO));
+        ui.label(egui::RichText::new(rotulo).color(SECUNDARIO));
 
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            ui.label(format!("{:.0}%", percentual));
+            ui.label(valor);
         });
     });
 
@@ -71,4 +81,13 @@ pub fn progresso(ui: &mut egui::Ui, percentual: f32) {
 
         ui.painter().rect_filled(preenchimento, 4, DESTAQUE);
     }
+}
+
+pub fn rotulo_secao(ui: &mut egui::Ui, texto: &str) {
+    ui.label(
+        egui::RichText::new(texto)
+            .size(11.0)
+            .strong()
+            .color(SECUNDARIO),
+    );
 }

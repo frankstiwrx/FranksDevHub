@@ -2,6 +2,7 @@ use eframe::egui;
 
 use super::tema::*;
 use super::{DevHub, Pagina};
+use crate::sessoes;
 
 fn item_menu(ui: &mut egui::Ui, texto: &str, selecionado: bool) -> bool {
     let fundo = if selecionado { HOVER } else { MENU };
@@ -70,12 +71,36 @@ impl DevHub {
                     self.pagina = Pagina::Tarefas;
                 }
 
+                if item_menu(ui, "Diário de sessões", self.pagina == Pagina::Sessoes) {
+                    self.pagina = Pagina::Sessoes;
+                }
+
+                if let Some(ativa) = &self.dados.sessao_ativa {
+                    let (estado, cor) = if ativa.em_execucao() {
+                        ("Sessão em andamento", SUCESSO)
+                    } else {
+                        ("Sessão pausada", DESTAQUE)
+                    };
+                    ui.horizontal(|ui| {
+                        ui.add_space(14.0);
+                        ui.label(egui::RichText::new(estado).size(12.0).color(cor));
+                        ui.label(
+                            egui::RichText::new(sessoes::formatar_cronometro(
+                                ativa.duracao(sessoes::agora()),
+                            ))
+                            .size(12.0)
+                            .monospace()
+                            .color(TEXTO),
+                        );
+                    });
+                }
+
                 ui.add_space(20.0);
                 ui.separator();
 
                 ui.label(egui::RichText::new("EM BREVE").size(11.0).color(SECUNDARIO));
 
-                for texto in ["Sessões", "GitHub", "Exportar contexto", "Configurações"] {
+                for texto in ["Anotações", "GitHub", "Exportar contexto", "Configurações"] {
                     ui.add_enabled(
                         false,
                         egui::Button::new(texto).min_size(egui::vec2(ui.available_width(), 36.0)),

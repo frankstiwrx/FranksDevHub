@@ -161,7 +161,7 @@ impl DevHub {
         if self.confirmar_exclusao {
             ui.colored_label(
                 egui::Color32::LIGHT_RED,
-                "Confirma a exclusão do projeto e suas tarefas?",
+                "Confirma a exclusão do projeto, suas tarefas e sessões?",
             );
 
             ui.horizontal(|ui| {

@@ -2,6 +2,7 @@ mod componentes;
 mod dashboard;
 mod menu_lateral;
 mod projetos;
+mod sessoes;
 mod tarefas;
 mod tema;
 
@@ -17,6 +18,7 @@ enum Pagina {
     Dashboard,
     Projetos,
     Tarefas,
+    Sessoes,
 }
 
 pub struct DevHub {
@@ -29,6 +31,7 @@ pub struct DevHub {
     alterado: bool,
     confirmar_exclusao: bool,
     kanban: tarefas::Kanban,
+    diario: sessoes::Diario,
 }
 
 pub fn configurar_tema(ctx: &egui::Context) {
@@ -36,8 +39,14 @@ pub fn configurar_tema(ctx: &egui::Context) {
 }
 
 impl DevHub {
-    pub fn new(dados: Dados) -> Self {
-        Self {
+    pub fn new(mut dados: Dados) -> Self {
+        // Sessão que estava em execução quando o aplicativo foi encerrado.
+        let recuperada = dados
+            .sessao_ativa
+            .as_mut()
+            .is_some_and(|ativa| ativa.recuperar());
+
+        let mut hub = Self {
             dados,
             pagina: Pagina::Dashboard,
             selecionado: None,
@@ -47,7 +56,16 @@ impl DevHub {
             alterado: false,
             confirmar_exclusao: false,
             kanban: tarefas::Kanban::default(),
+            diario: sessoes::Diario::default(),
+        };
+
+        if recuperada {
+            hub.salvar();
+            hub.mensagem = "Sessão interrompida recuperada e pausada no último registro.".into();
+            hub.pagina = Pagina::Sessoes;
         }
+
+        hub
     }
 
     fn salvar(&mut self) {
@@ -98,6 +116,7 @@ impl DevHub {
     fn remover(&mut self) {
         if let Some(id) = self.selecionado {
             self.dados.projetos.retain(|p| p.id != id);
+            crate::sessoes::remover_do_projeto(&mut self.dados, id);
             self.selecionado = None;
             self.confirmar_exclusao = false;
             self.alterado = true;
@@ -109,6 +128,7 @@ impl DevHub {
 
 impl eframe::App for DevHub {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        self.manter_sessao(ctx);
         self.menu_lateral(ctx);
 
         egui::TopBottomPanel::bottom("status").show(ctx, |ui| {
@@ -130,6 +150,7 @@ impl eframe::App for DevHub {
                     Pagina::Dashboard => self.dashboard(ui),
                     Pagina::Projetos => self.projetos(ui),
                     Pagina::Tarefas => self.tarefas(ui),
+                    Pagina::Sessoes => self.sessoes(ui),
                 });
             });
     }
