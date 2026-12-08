@@ -64,6 +64,66 @@ impl Prioridade {
 pub struct Dados {
     pub projetos: Vec<Projeto>,
     pub proximo_id: u32,
+    #[serde(default)]
+    pub sessoes: Vec<Sessao>,
+    #[serde(default)]
+    pub proximo_id_sessao: u32,
+    #[serde(default)]
+    pub sessao_ativa: Option<SessaoAtiva>,
+}
+
+impl Default for Dados {
+    fn default() -> Self {
+        Self {
+            projetos: Vec::new(),
+            proximo_id: 1,
+            sessoes: Vec::new(),
+            proximo_id_sessao: 1,
+            sessao_ativa: None,
+        }
+    }
+}
+
+/// Anotações registradas durante ou ao final de uma sessão.
+#[derive(Serialize, Deserialize, Default, Clone, PartialEq, Debug)]
+#[serde(default)]
+pub struct NotasSessao {
+    pub atividades: String,
+    pub dificuldades: String,
+    pub decisoes: String,
+    pub onde_paramos: String,
+    pub proximos_passos: String,
+}
+
+/// Sessão de desenvolvimento finalizada. Horários em segundos Unix (UTC).
+#[derive(Serialize, Deserialize, Default, Clone, Debug)]
+#[serde(default)]
+pub struct Sessao {
+    pub id: u32,
+    pub projeto_id: u32,
+    pub inicio: i64,
+    pub fim: i64,
+    /// Tempo efetivo em segundos, sem os períodos pausados.
+    pub duracao: u64,
+    pub manual: bool,
+    pub notas: NotasSessao,
+}
+
+/// Sessão com cronômetro em andamento ou pausada.
+#[derive(Serialize, Deserialize, Default, Clone, Debug)]
+#[serde(default)]
+pub struct SessaoAtiva {
+    pub projeto_id: u32,
+    pub inicio: i64,
+    /// Segundos acumulados nos trechos já encerrados.
+    pub acumulado: u64,
+    /// Início do trecho atual; `None` quando pausada.
+    pub em_execucao_desde: Option<i64>,
+    /// Último momento confirmado em que o cronômetro estava ativo.
+    pub ultimo_registro: i64,
+    /// Indica que a sessão foi recuperada após um encerramento inesperado.
+    pub interrompida: bool,
+    pub notas: NotasSessao,
 }
 #[derive(Serialize, Deserialize)]
 pub struct Tarefa {
