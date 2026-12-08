@@ -47,7 +47,13 @@ fn main() {
                 false
             }
             "4" => editar_projeto(&mut dados.projetos),
-            "5" => remover_projeto(&mut dados.projetos),
+            "5" => {
+                let removido = remover_projeto(&mut dados.projetos);
+                if removido {
+                    sessoes::remover_orfas(&mut dados);
+                }
+                removido
+            }
             "6" => {
                 pesquisar_projetos(&dados.projetos);
                 false
@@ -58,6 +64,10 @@ fn main() {
             }
 
             "8" => tarefas::gerenciar_tarefas(&mut dados.projetos),
+            "9" => {
+                exibir_sessoes(&dados);
+                false
+            }
 
             "0" => break,
             _ => {

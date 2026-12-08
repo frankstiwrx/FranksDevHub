@@ -200,6 +200,19 @@ pub fn remover_do_projeto(dados: &mut Dados, projeto_id: u32) {
     }
 }
 
+/// Remove sessões cujo projeto não existe mais.
+pub fn remover_orfas(dados: &mut Dados) {
+    let ids: Vec<u32> = dados.projetos.iter().map(|p| p.id).collect();
+    dados.sessoes.retain(|s| ids.contains(&s.projeto_id));
+    if dados
+        .sessao_ativa
+        .as_ref()
+        .is_some_and(|a| !ids.contains(&a.projeto_id))
+    {
+        dados.sessao_ativa = None;
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Default, Debug)]
 pub enum Periodo {
     #[default]
@@ -546,6 +559,16 @@ mod testes {
         remover_do_projeto(&mut dados, 1);
         assert_eq!(dados.sessoes.len(), 1);
         assert_eq!(dados.sessoes[0].projeto_id, 2);
+        assert!(dados.sessao_ativa.is_none());
+    }
+
+    #[test]
+    fn remover_sessoes_orfas() {
+        let mut dados = dados_com_projetos();
+        dados.sessoes = vec![sessao(1, 1, 0, 60), sessao(2, 9, 0, 60)];
+        dados.sessao_ativa = Some(SessaoAtiva::nova(9, 0));
+        remover_orfas(&mut dados);
+        assert_eq!(dados.sessoes.len(), 1);
         assert!(dados.sessao_ativa.is_none());
     }
 

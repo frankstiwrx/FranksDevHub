@@ -1,11 +1,12 @@
 use std::io;
 
-use crate::modelo::{Prioridade, Status};
+use crate::modelo::{Dados, Prioridade, Status};
+use crate::sessoes;
 
 pub fn exibir_cabecalho() {
     println!("================================");
     println!("         FRANKS DEV HUB");
-    println!("             v0.5.0");
+    println!("             v{}", env!("CARGO_PKG_VERSION"));
     println!("================================");
 }
 
@@ -20,6 +21,7 @@ pub fn exibir_menu(quantidade: usize) {
     println!("[6] Pesquisar projetos");
     println!("[7] Filtrar por status");
     println!("[8] Gerenciar tarefas e roadmap");
+    println!("[9] Diário de sessões");
     println!("[0] Sair");
 }
 
@@ -100,6 +102,67 @@ pub fn ler_progresso() -> Option<u8> {
         _ => {
             println!("Progresso inválido.");
             None
+        }
+    }
+}
+
+/// Resumo somente leitura do diário de sessões.
+pub fn exibir_sessoes(dados: &Dados) {
+    let agora = sessoes::agora();
+    let nome = |id: u32| {
+        dados
+            .projetos
+            .iter()
+            .find(|p| p.id == id)
+            .map_or("Projeto removido", |p| p.nome.as_str())
+    };
+
+    println!(
+        "
+--- DIÁRIO DE SESSÕES ---"
+    );
+
+    if let Some(ativa) = &dados.sessao_ativa {
+        println!(
+            "Sessão {}: {} ({})",
+            if ativa.em_execucao() {
+                "em andamento"
+            } else {
+                "pausada"
+            },
+            nome(ativa.projeto_id),
+            sessoes::formatar_cronometro(ativa.duracao(agora))
+        );
+    }
+
+    let est = sessoes::estatisticas(&dados.sessoes, None, agora);
+    println!(
+        "Sessões: {} | Total: {} | Últimos 7 dias: {}",
+        est.sessoes,
+        sessoes::formatar_duracao(est.total),
+        sessoes::formatar_duracao(est.ultimos_7_dias)
+    );
+
+    let lista = sessoes::filtrar(&dados.sessoes, &sessoes::Filtro::default(), agora);
+    if lista.is_empty() {
+        println!("Nenhuma sessão registrada.");
+        return;
+    }
+
+    println!(
+        "
+Sessões recentes:"
+    );
+    for s in lista.into_iter().take(10) {
+        println!(
+            "{} {} | {} | {}",
+            sessoes::formatar_data(s.inicio),
+            sessoes::formatar_hora(s.inicio),
+            nome(s.projeto_id),
+            sessoes::formatar_duracao(s.duracao)
+        );
+        if !s.notas.onde_paramos.trim().is_empty() {
+            println!("   Onde paramos: {}", s.notas.onde_paramos.trim());
         }
     }
 }
