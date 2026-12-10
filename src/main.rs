@@ -1,6 +1,8 @@
 #[allow(dead_code)]
 mod anotacoes;
 mod armazenamento;
+#[allow(dead_code)]
+mod contexto;
 mod modelo;
 mod projetos;
 #[allow(dead_code)]

@@ -16,6 +16,9 @@ mod seguranca;
 #[path = "../sessoes.rs"]
 mod sessoes;
 
+#[path = "../contexto.rs"]
+mod contexto;
+
 #[path = "../gui/mod.rs"]
 mod gui;
 

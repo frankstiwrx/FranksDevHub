@@ -1,7 +1,5 @@
 //! Regras do caderno de anotações: cadastro, edição, busca e filtros.
 
-use chrono::TimeZone;
-
 use crate::armazenamento;
 use crate::modelo::{Anotacao, CategoriaAnotacao, Dados, Projeto};
 use crate::sessoes::{formatar_data, formatar_hora};
@@ -162,17 +160,7 @@ fn data_hora(timestamp: i64) -> String {
 
 /// Nome do arquivo exportado, por exemplo `anotacoes_Hub_2026-12-09_1430.md`.
 pub fn nome_exportacao(origem: &str, extensao: &str, agora: i64) -> String {
-    let data = chrono::Local
-        .timestamp_opt(agora, 0)
-        .single()
-        .map(|d| d.format("%Y-%m-%d_%H%M%S").to_string())
-        .unwrap_or_default();
-    format!(
-        "anotacoes_{}_{}.{}",
-        armazenamento::nome_seguro(origem),
-        data,
-        extensao
-    )
+    armazenamento::nome_arquivo("anotacoes", origem, extensao, agora)
 }
 
 pub fn exportar_txt(lista: &[&Anotacao], projetos: &[Projeto], agora: i64) -> String {

@@ -53,6 +53,17 @@ pub fn salvar_exportacao(nome: &str, conteudo: &str) -> Result<PathBuf, Box<dyn 
     salvar_exportacao_em(Path::new(PASTA_EXPORTACOES), nome, conteudo)
 }
 
+/// Nome de arquivo exportado, por exemplo `contexto_Hub_2026-12-09_143000.md`.
+pub fn nome_arquivo(prefixo: &str, origem: &str, extensao: &str, agora: i64) -> String {
+    use chrono::TimeZone;
+    let data = chrono::Local
+        .timestamp_opt(agora, 0)
+        .single()
+        .map(|d| d.format("%Y-%m-%d_%H%M%S").to_string())
+        .unwrap_or_default();
+    format!("{}_{}_{}.{}", prefixo, nome_seguro(origem), data, extensao)
+}
+
 /// Remove do nome caracteres que o Windows não aceita em arquivos.
 pub fn nome_seguro(nome: &str) -> String {
     let limpo: String = nome
