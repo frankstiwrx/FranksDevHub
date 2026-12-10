@@ -10,6 +10,9 @@ mod armazenamento;
 #[path = "../anotacoes.rs"]
 mod anotacoes;
 
+#[path = "../seguranca.rs"]
+mod seguranca;
+
 #[path = "../sessoes.rs"]
 mod sessoes;
 

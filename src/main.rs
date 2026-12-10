@@ -4,6 +4,8 @@ mod armazenamento;
 mod modelo;
 mod projetos;
 #[allow(dead_code)]
+mod seguranca;
+#[allow(dead_code)]
 mod sessoes;
 mod tarefas;
 mod terminal;
