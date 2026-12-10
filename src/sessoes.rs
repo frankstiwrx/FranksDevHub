@@ -200,10 +200,11 @@ pub fn remover_do_projeto(dados: &mut Dados, projeto_id: u32) {
     }
 }
 
-/// Remove sessões cujo projeto não existe mais.
+/// Remove sessões e anotações cujo projeto não existe mais.
 pub fn remover_orfas(dados: &mut Dados) {
     let ids: Vec<u32> = dados.projetos.iter().map(|p| p.id).collect();
     dados.sessoes.retain(|s| ids.contains(&s.projeto_id));
+    dados.anotacoes.retain(|a| ids.contains(&a.projeto_id));
     if dados
         .sessao_ativa
         .as_ref()
@@ -567,7 +568,20 @@ mod testes {
         let mut dados = dados_com_projetos();
         dados.sessoes = vec![sessao(1, 1, 0, 60), sessao(2, 9, 0, 60)];
         dados.sessao_ativa = Some(SessaoAtiva::nova(9, 0));
+        dados.anotacoes = vec![
+            crate::modelo::Anotacao {
+                id: 1,
+                projeto_id: 1,
+                ..Default::default()
+            },
+            crate::modelo::Anotacao {
+                id: 2,
+                projeto_id: 9,
+                ..Default::default()
+            },
+        ];
         remover_orfas(&mut dados);
+        assert_eq!(dados.anotacoes.len(), 1);
         assert_eq!(dados.sessoes.len(), 1);
         assert!(dados.sessao_ativa.is_none());
     }
