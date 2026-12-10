@@ -2,6 +2,7 @@ use std::io;
 
 use crate::anotacoes;
 use crate::armazenamento;
+use crate::contexto::{self, Formato, Modelo, Opcoes};
 use crate::modelo::{Dados, Prioridade, Status};
 use crate::sessoes;
 
@@ -25,6 +26,7 @@ pub fn exibir_menu(quantidade: usize) {
     println!("[8] Gerenciar tarefas e roadmap");
     println!("[9] Diário de sessões");
     println!("[10] Caderno de anotações");
+    println!("[11] Exportar contexto para IA");
     println!("[0] Sair");
 }
 
@@ -211,5 +213,63 @@ pub fn exibir_anotacoes(dados: &Dados) {
     match armazenamento::salvar_exportacao(&nome, &conteudo) {
         Ok(caminho) => println!("Exportado para {}", caminho.display()),
         Err(erro) => println!("Erro ao exportar: {}", erro),
+    }
+}
+
+/// Gera o contexto completo de um projeto e grava em `exportacoes`.
+pub fn exportar_contexto(dados: &Dados) {
+    if dados.projetos.is_empty() {
+        println!("Nenhum projeto cadastrado.");
+        return;
+    }
+
+    println!("\n--- EXPORTAR CONTEXTO PARA IA ---");
+    for p in &dados.projetos {
+        println!("[{}] {}", p.id, p.nome);
+    }
+    let Some(id) = ler_id() else {
+        return;
+    };
+
+    for (i, m) in Modelo::TODOS.iter().enumerate() {
+        println!("[{}] {}", i + 1, m.texto());
+    }
+    let Some(modelo) = ler_texto("Modelo:")
+        .and_then(|t| t.parse::<usize>().ok())
+        .and_then(|n| Modelo::TODOS.get(n.wrapping_sub(1)).copied())
+    else {
+        println!("Modelo inválido.");
+        return;
+    };
+
+    for (i, f) in Formato::TODOS.iter().enumerate() {
+        println!("[{}] {}", i + 1, f.texto());
+    }
+    let Some(formato) = ler_texto("Formato:")
+        .and_then(|t| t.parse::<usize>().ok())
+        .and_then(|n| Formato::TODOS.get(n.wrapping_sub(1)).copied())
+    else {
+        println!("Formato inválido.");
+        return;
+    };
+
+    let agora = sessoes::agora();
+    let Some(gerado) = contexto::montar(dados, id, &Opcoes::default(), modelo, agora) else {
+        println!("Projeto não encontrado.");
+        return;
+    };
+    let texto = contexto::renderizar(&gerado, formato);
+    let origem = format!("{}_{}", gerado.projeto, modelo.chave());
+    let nome = armazenamento::nome_arquivo("contexto", &origem, formato.extensao(), agora);
+
+    match armazenamento::salvar_exportacao(&nome, &texto) {
+        Ok(caminho) => println!("Contexto salvo em {}", caminho.display()),
+        Err(erro) => println!("Erro ao salvar o contexto: {}", erro),
+    }
+    if gerado.linhas_omitidas > 0 {
+        println!(
+            "Atenção: {} linha(s) com possível credencial foram omitidas.",
+            gerado.linhas_omitidas
+        );
     }
 }
