@@ -1,6 +1,7 @@
 use std::io;
 
 use crate::anotacoes;
+use crate::armazenamento;
 use crate::modelo::{Dados, Prioridade, Status};
 use crate::sessoes;
 
@@ -119,10 +120,7 @@ pub fn exibir_sessoes(dados: &Dados) {
             .map_or("Projeto removido", |p| p.nome.as_str())
     };
 
-    println!(
-        "
---- DIÁRIO DE SESSÕES ---"
-    );
+    println!("\n--- DIÁRIO DE SESSÕES ---");
 
     if let Some(ativa) = &dados.sessao_ativa {
         println!(
@@ -151,10 +149,7 @@ pub fn exibir_sessoes(dados: &Dados) {
         return;
     }
 
-    println!(
-        "
-Sessões recentes:"
-    );
+    println!("\nSessões recentes:");
     for s in lista.into_iter().take(10) {
         println!(
             "{} {} | {} | {}",
@@ -169,12 +164,9 @@ Sessões recentes:"
     }
 }
 
-/// Lista somente leitura das anotações, com fixadas primeiro.
+/// Lista as anotações (fixadas primeiro) e oferece a exportação.
 pub fn exibir_anotacoes(dados: &Dados) {
-    println!(
-        "
---- CADERNO DE ANOTAÇÕES ---"
-    );
+    println!("\n--- CADERNO DE ANOTAÇÕES ---");
 
     let lista = anotacoes::filtrar(&dados.anotacoes, &anotacoes::Filtro::default());
     if lista.is_empty() {
@@ -182,7 +174,7 @@ pub fn exibir_anotacoes(dados: &Dados) {
         return;
     }
 
-    for a in lista {
+    for a in &lista {
         let projeto = dados
             .projetos
             .iter()
@@ -196,5 +188,28 @@ pub fn exibir_anotacoes(dados: &Dados) {
             projeto,
             a.categoria.texto()
         );
+    }
+
+    println!("\n[1] Exportar em Markdown");
+    println!("[2] Exportar em TXT");
+    println!("[0] Voltar");
+
+    let agora = sessoes::agora();
+    let (conteudo, extensao) = match ler_texto("Escolha uma opção:").as_deref() {
+        Some("1") => (
+            anotacoes::exportar_markdown(&lista, &dados.projetos, agora),
+            "md",
+        ),
+        Some("2") => (
+            anotacoes::exportar_txt(&lista, &dados.projetos, agora),
+            "txt",
+        ),
+        _ => return,
+    };
+
+    let nome = anotacoes::nome_exportacao("todas", extensao, agora);
+    match armazenamento::salvar_exportacao(&nome, &conteudo) {
+        Ok(caminho) => println!("Exportado para {}", caminho.display()),
+        Err(erro) => println!("Erro ao exportar: {}", erro),
     }
 }

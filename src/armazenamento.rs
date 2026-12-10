@@ -1,11 +1,12 @@
 use std::error::Error;
 use std::fs;
 use std::io::{self, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::modelo::Dados;
 
 const ARQUIVO: &str = "projetos.json";
+const PASTA_EXPORTACOES: &str = "exportacoes";
 
 pub fn carregar() -> Result<Dados, Box<dyn Error>> {
     carregar_de(Path::new(ARQUIVO))
@@ -45,6 +46,50 @@ pub fn salvar_em(caminho: &Path, dados: &Dados) -> Result<(), Box<dyn Error>> {
     fs::rename(temporario, caminho)?;
 
     Ok(())
+}
+
+/// Grava um arquivo exportado na pasta `exportacoes` e devolve o caminho.
+pub fn salvar_exportacao(nome: &str, conteudo: &str) -> Result<PathBuf, Box<dyn Error>> {
+    salvar_exportacao_em(Path::new(PASTA_EXPORTACOES), nome, conteudo)
+}
+
+/// Remove do nome caracteres que o Windows não aceita em arquivos.
+pub fn nome_seguro(nome: &str) -> String {
+    let limpo: String = nome
+        .trim()
+        .chars()
+        .map(|c| match c {
+            '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*' => '_',
+            c if c.is_control() => '_',
+            c if c.is_whitespace() => '_',
+            c => c,
+        })
+        .collect();
+    let limpo = limpo.trim_matches(|c| c == '.' || c == '_');
+    if limpo.is_empty() {
+        "exportacao".to_owned()
+    } else {
+        limpo.chars().take(80).collect()
+    }
+}
+
+pub fn salvar_exportacao_em(
+    pasta: &Path,
+    nome: &str,
+    conteudo: &str,
+) -> Result<PathBuf, Box<dyn Error>> {
+    fs::create_dir_all(pasta)?;
+    let caminho = pasta.join(nome);
+    let mut temporario = caminho.as_os_str().to_owned();
+    temporario.push(".tmp");
+    let temporario = PathBuf::from(temporario);
+    {
+        let mut arquivo = fs::File::create(&temporario)?;
+        arquivo.write_all(conteudo.as_bytes())?;
+        arquivo.sync_all()?;
+    }
+    fs::rename(&temporario, &caminho)?;
+    Ok(std::path::absolute(&caminho).unwrap_or(caminho))
 }
 
 #[cfg(test)]
@@ -137,6 +182,23 @@ mod testes {
 
         assert!(carregar_de(&caminho).is_err());
         assert_eq!(fs::read_to_string(&caminho).unwrap(), "{ corrompido");
+        fs::remove_dir_all(pasta).unwrap();
+    }
+
+    #[test]
+    fn nomes_de_arquivo_seguros() {
+        assert_eq!(nome_seguro("anotacoes Hub: v1/2?"), "anotacoes_Hub__v1_2");
+        assert_eq!(nome_seguro("  ...  "), "exportacao");
+        assert_eq!(nome_seguro("Diário"), "Diário");
+    }
+
+    #[test]
+    fn exportacao_grava_arquivo() {
+        let pasta = pasta_temporaria("exportacao");
+        let destino = pasta.join("exportacoes");
+        let caminho = salvar_exportacao_em(&destino, "notas.md", "# Título\n").unwrap();
+        assert_eq!(fs::read_to_string(&caminho).unwrap(), "# Título\n");
+        assert!(!destino.join("notas.md.tmp").exists());
         fs::remove_dir_all(pasta).unwrap();
     }
 }

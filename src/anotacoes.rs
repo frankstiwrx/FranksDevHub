@@ -1,6 +1,10 @@
 //! Regras do caderno de anotações: cadastro, edição, busca e filtros.
 
-use crate::modelo::{Anotacao, CategoriaAnotacao, Dados};
+use chrono::TimeZone;
+
+use crate::armazenamento;
+use crate::modelo::{Anotacao, CategoriaAnotacao, Dados, Projeto};
+use crate::sessoes::{formatar_data, formatar_hora};
 
 pub const SEM_TITULO: &str = "Sem título";
 
@@ -143,6 +147,86 @@ pub fn filtrar<'a>(anotacoes: &'a [Anotacao], filtro: &Filtro) -> Vec<&'a Anotac
     lista
 }
 
+// ----- Exportação -----
+
+fn nome_projeto(projetos: &[Projeto], id: u32) -> &str {
+    projetos
+        .iter()
+        .find(|p| p.id == id)
+        .map_or("Projeto removido", |p| p.nome.as_str())
+}
+
+fn data_hora(timestamp: i64) -> String {
+    format!("{} {}", formatar_data(timestamp), formatar_hora(timestamp))
+}
+
+/// Nome do arquivo exportado, por exemplo `anotacoes_Hub_2026-12-09_1430.md`.
+pub fn nome_exportacao(origem: &str, extensao: &str, agora: i64) -> String {
+    let data = chrono::Local
+        .timestamp_opt(agora, 0)
+        .single()
+        .map(|d| d.format("%Y-%m-%d_%H%M%S").to_string())
+        .unwrap_or_default();
+    format!(
+        "anotacoes_{}_{}.{}",
+        armazenamento::nome_seguro(origem),
+        data,
+        extensao
+    )
+}
+
+pub fn exportar_txt(lista: &[&Anotacao], projetos: &[Projeto], agora: i64) -> String {
+    let linha = "=".repeat(60);
+    let mut texto = format!(
+        "FranksDevHub - Anotações\nExportado em {}\nTotal: {}\n{}\n",
+        data_hora(agora),
+        lista.len(),
+        linha
+    );
+    for a in lista {
+        texto.push('\n');
+        if a.fixada {
+            texto.push_str("[FIXADA] ");
+        }
+        texto.push_str(&a.titulo);
+        texto.push('\n');
+        texto.push_str(&format!(
+            "Projeto: {} | Categoria: {}\nCriada em {} | Atualizada em {}\n{}\n",
+            nome_projeto(projetos, a.projeto_id),
+            a.categoria.texto(),
+            data_hora(a.criada_em),
+            data_hora(a.atualizada_em),
+            "-".repeat(60)
+        ));
+        texto.push_str(a.conteudo.trim_end());
+        texto.push_str(&format!("\n\n{}\n", linha));
+    }
+    texto
+}
+
+pub fn exportar_markdown(lista: &[&Anotacao], projetos: &[Projeto], agora: i64) -> String {
+    let mut texto = format!(
+        "# Anotações - FranksDevHub\n\n_Exportado em {} · {} anotação(ões)_\n",
+        data_hora(agora),
+        lista.len()
+    );
+    for a in lista {
+        texto.push_str(&format!(
+            "\n---\n\n## {}{}\n\n- **Projeto:** {}\n- **Categoria:** {}\n\
+             - **Criada em:** {}\n- **Atualizada em:** {}\n\n",
+            a.titulo,
+            if a.fixada { " (fixada)" } else { "" },
+            nome_projeto(projetos, a.projeto_id),
+            a.categoria.texto(),
+            data_hora(a.criada_em),
+            data_hora(a.atualizada_em),
+        ));
+        texto.push_str(a.conteudo.trim_end());
+        texto.push('\n');
+    }
+    texto
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
@@ -278,6 +362,40 @@ mod testes {
             ..Default::default()
         };
         assert!(ids(&f).is_empty());
+    }
+
+    #[test]
+    fn exportacao_txt_e_markdown() {
+        let d = dados();
+        let mut a = nota(1, 1, "Comandos", 0);
+        a.conteudo = "cargo test\n".into();
+        a.categoria = CategoriaAnotacao::Comandos;
+        a.fixada = true;
+        let b = nota(2, 7, "Órfã", 0);
+        let lista = vec![&a, &b];
+
+        let txt = exportar_txt(&lista, &d.projetos, 0);
+        assert!(txt.contains("Total: 2"));
+        assert!(txt.contains("[FIXADA] Comandos"));
+        assert!(txt.contains("Projeto: Hub | Categoria: Comandos úteis"));
+        assert!(txt.contains("cargo test\n"));
+        assert!(txt.contains("Projeto removido"));
+
+        let md = exportar_markdown(&lista, &d.projetos, 0);
+        assert!(md.starts_with("# Anotações"));
+        assert!(md.contains("## Comandos (fixada)"));
+        assert!(md.contains("- **Categoria:** Comandos úteis"));
+        assert!(md.contains("- **Criada em:**"));
+        assert!(md.contains("## Órfã\n"));
+        assert_eq!(md.matches("\n---\n").count(), 2);
+    }
+
+    #[test]
+    fn nome_do_arquivo_exportado() {
+        let nome = nome_exportacao("Meu Hub: v2", "md", 0);
+        assert!(nome.starts_with("anotacoes_Meu_Hub__v2_"));
+        assert!(nome.ends_with(".md"));
+        assert!(!nome.contains(':'));
     }
 
     #[test]

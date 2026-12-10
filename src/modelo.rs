@@ -192,6 +192,7 @@ pub enum CategoriaAnotacao {
 }
 
 impl CategoriaAnotacao {
+    #[allow(dead_code)] // usada pela interface gráfica
     pub const TODAS: [Self; 8] = [
         Self::Ideias,
         Self::Geral,
