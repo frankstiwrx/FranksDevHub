@@ -1,5 +1,6 @@
 mod anotacoes;
 mod componentes;
+mod contexto;
 mod dashboard;
 mod menu_lateral;
 mod projetos;
@@ -21,6 +22,7 @@ enum Pagina {
     Tarefas,
     Sessoes,
     Anotacoes,
+    Contexto,
 }
 
 pub struct DevHub {
@@ -35,6 +37,7 @@ pub struct DevHub {
     kanban: tarefas::Kanban,
     diario: sessoes::Diario,
     caderno: anotacoes::Caderno,
+    exportador: contexto::Exportador,
 }
 
 pub fn configurar_tema(ctx: &egui::Context) {
@@ -61,6 +64,7 @@ impl DevHub {
             kanban: tarefas::Kanban::default(),
             diario: sessoes::Diario::default(),
             caderno: anotacoes::Caderno::default(),
+            exportador: contexto::Exportador::default(),
         };
 
         if recuperada {
@@ -158,6 +162,7 @@ impl eframe::App for DevHub {
                     Pagina::Tarefas => self.tarefas(ui),
                     Pagina::Sessoes => self.sessoes(ui),
                     Pagina::Anotacoes => self.anotacoes(ui),
+                    Pagina::Contexto => self.exportar_contexto(ui),
                 });
             });
     }

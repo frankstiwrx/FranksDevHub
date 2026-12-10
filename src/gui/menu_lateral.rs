@@ -99,12 +99,16 @@ impl DevHub {
                     self.pagina = Pagina::Anotacoes;
                 }
 
+                if item_menu(ui, "Exportar contexto", self.pagina == Pagina::Contexto) {
+                    self.pagina = Pagina::Contexto;
+                }
+
                 ui.add_space(20.0);
                 ui.separator();
 
                 ui.label(egui::RichText::new("EM BREVE").size(11.0).color(SECUNDARIO));
 
-                for texto in ["GitHub", "Exportar contexto", "Configurações"] {
+                for texto in ["GitHub", "Configurações"] {
                     ui.add_enabled(
                         false,
                         egui::Button::new(texto).min_size(egui::vec2(ui.available_width(), 36.0)),
