@@ -191,7 +191,7 @@ fn texto_ultima_atividade(notas: &NotasSessao) -> &str {
 
 impl DevHub {
     /// Grava os dados sem alterar a mensagem da barra de status em caso de sucesso.
-    fn salvar_silencioso(&mut self) {
+    pub(super) fn salvar_silencioso(&mut self) {
         match armazenamento::salvar(&self.dados) {
             Ok(()) => {
                 self.alterado = false;

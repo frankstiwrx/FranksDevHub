@@ -1,3 +1,4 @@
+mod anotacoes;
 mod componentes;
 mod dashboard;
 mod menu_lateral;
@@ -19,6 +20,7 @@ enum Pagina {
     Projetos,
     Tarefas,
     Sessoes,
+    Anotacoes,
 }
 
 pub struct DevHub {
@@ -32,6 +34,7 @@ pub struct DevHub {
     confirmar_exclusao: bool,
     kanban: tarefas::Kanban,
     diario: sessoes::Diario,
+    caderno: anotacoes::Caderno,
 }
 
 pub fn configurar_tema(ctx: &egui::Context) {
@@ -57,6 +60,7 @@ impl DevHub {
             confirmar_exclusao: false,
             kanban: tarefas::Kanban::default(),
             diario: sessoes::Diario::default(),
+            caderno: anotacoes::Caderno::default(),
         };
 
         if recuperada {
@@ -117,6 +121,7 @@ impl DevHub {
         if let Some(id) = self.selecionado {
             self.dados.projetos.retain(|p| p.id != id);
             crate::sessoes::remover_do_projeto(&mut self.dados, id);
+            crate::anotacoes::remover_do_projeto(&mut self.dados, id);
             self.selecionado = None;
             self.confirmar_exclusao = false;
             self.alterado = true;
@@ -129,6 +134,7 @@ impl DevHub {
 impl eframe::App for DevHub {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.manter_sessao(ctx);
+        self.manter_anotacoes(ctx);
         self.menu_lateral(ctx);
 
         egui::TopBottomPanel::bottom("status").show(ctx, |ui| {
@@ -151,6 +157,7 @@ impl eframe::App for DevHub {
                     Pagina::Projetos => self.projetos(ui),
                     Pagina::Tarefas => self.tarefas(ui),
                     Pagina::Sessoes => self.sessoes(ui),
+                    Pagina::Anotacoes => self.anotacoes(ui),
                 });
             });
     }
