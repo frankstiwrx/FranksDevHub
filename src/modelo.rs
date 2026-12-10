@@ -70,6 +70,10 @@ pub struct Dados {
     pub proximo_id_sessao: u32,
     #[serde(default)]
     pub sessao_ativa: Option<SessaoAtiva>,
+    #[serde(default)]
+    pub anotacoes: Vec<Anotacao>,
+    #[serde(default)]
+    pub proximo_id_anotacao: u32,
 }
 
 impl Default for Dados {
@@ -80,6 +84,8 @@ impl Default for Dados {
             sessoes: Vec::new(),
             proximo_id_sessao: 1,
             sessao_ativa: None,
+            anotacoes: Vec::new(),
+            proximo_id_anotacao: 1,
         }
     }
 }
@@ -170,4 +176,57 @@ impl Projeto {
 
         self.tarefas_concluidas() as f64 / self.tarefas.len() as f64 * 100.0
     }
+}
+
+#[derive(Serialize, Deserialize, Default, Clone, Copy, PartialEq, Debug)]
+pub enum CategoriaAnotacao {
+    Ideias,
+    #[default]
+    Geral,
+    Arquitetura,
+    Bugs,
+    Comandos,
+    Documentacao,
+    InstrucoesIa,
+    ProximosPassos,
+}
+
+impl CategoriaAnotacao {
+    pub const TODAS: [Self; 8] = [
+        Self::Ideias,
+        Self::Geral,
+        Self::Arquitetura,
+        Self::Bugs,
+        Self::Comandos,
+        Self::Documentacao,
+        Self::InstrucoesIa,
+        Self::ProximosPassos,
+    ];
+
+    pub fn texto(&self) -> &'static str {
+        match self {
+            Self::Ideias => "Ideias",
+            Self::Geral => "Anotações gerais",
+            Self::Arquitetura => "Arquitetura",
+            Self::Bugs => "Bugs",
+            Self::Comandos => "Comandos úteis",
+            Self::Documentacao => "Documentação",
+            Self::InstrucoesIa => "Instruções para IA",
+            Self::ProximosPassos => "Próximos passos",
+        }
+    }
+}
+
+/// Anotação livre de um projeto. Datas em segundos Unix (UTC).
+#[derive(Serialize, Deserialize, Default, Clone, Debug)]
+#[serde(default)]
+pub struct Anotacao {
+    pub id: u32,
+    pub projeto_id: u32,
+    pub titulo: String,
+    pub conteudo: String,
+    pub categoria: CategoriaAnotacao,
+    pub fixada: bool,
+    pub criada_em: i64,
+    pub atualizada_em: i64,
 }

@@ -7,6 +7,9 @@ mod modelo;
 #[path = "../armazenamento.rs"]
 mod armazenamento;
 
+#[path = "../anotacoes.rs"]
+mod anotacoes;
+
 #[path = "../sessoes.rs"]
 mod sessoes;
 

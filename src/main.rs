@@ -1,3 +1,5 @@
+#[allow(dead_code)]
+mod anotacoes;
 mod armazenamento;
 mod modelo;
 mod projetos;
@@ -66,6 +68,10 @@ fn main() {
             "8" => tarefas::gerenciar_tarefas(&mut dados.projetos),
             "9" => {
                 exibir_sessoes(&dados);
+                false
+            }
+            "10" => {
+                exibir_anotacoes(&dados);
                 false
             }
 

@@ -1,5 +1,6 @@
 use std::io;
 
+use crate::anotacoes;
 use crate::modelo::{Dados, Prioridade, Status};
 use crate::sessoes;
 
@@ -22,6 +23,7 @@ pub fn exibir_menu(quantidade: usize) {
     println!("[7] Filtrar por status");
     println!("[8] Gerenciar tarefas e roadmap");
     println!("[9] Diário de sessões");
+    println!("[10] Caderno de anotações");
     println!("[0] Sair");
 }
 
@@ -164,5 +166,35 @@ Sessões recentes:"
         if !s.notas.onde_paramos.trim().is_empty() {
             println!("   Onde paramos: {}", s.notas.onde_paramos.trim());
         }
+    }
+}
+
+/// Lista somente leitura das anotações, com fixadas primeiro.
+pub fn exibir_anotacoes(dados: &Dados) {
+    println!(
+        "
+--- CADERNO DE ANOTAÇÕES ---"
+    );
+
+    let lista = anotacoes::filtrar(&dados.anotacoes, &anotacoes::Filtro::default());
+    if lista.is_empty() {
+        println!("Nenhuma anotação registrada.");
+        return;
+    }
+
+    for a in lista {
+        let projeto = dados
+            .projetos
+            .iter()
+            .find(|p| p.id == a.projeto_id)
+            .map_or("Projeto removido", |p| p.nome.as_str());
+        println!(
+            "{}[{}] {} | {} | {}",
+            if a.fixada { "* " } else { "" },
+            a.id,
+            a.titulo,
+            projeto,
+            a.categoria.texto()
+        );
     }
 }
