@@ -158,6 +158,7 @@ impl Default for Opcoes {
 
 impl Opcoes {
     /// Rótulos e valores para a interface.
+    #[allow(dead_code)] // usada pela interface gráfica
     pub fn itens_mut(&mut self) -> [(&'static str, &mut bool); 13] {
         [
             ("Descrição do projeto", &mut self.descricao),
@@ -566,9 +567,13 @@ fn markdown(c: &Contexto) -> String {
         c.projeto, c.gerado_em, c.modelo, c.introducao
     );
     for s in &c.secoes {
-        t.push_str(&format!("\n## {}\n\n", s.titulo));
+        t.push_str(&format!("\n## {}\n", s.titulo));
         if !s.texto.is_empty() {
+            t.push('\n');
             t.push_str(&s.texto);
+            t.push('\n');
+        }
+        if !s.itens.is_empty() {
             t.push('\n');
         }
         for item in &s.itens {
