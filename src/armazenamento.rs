@@ -2,19 +2,61 @@ use std::error::Error;
 use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
+use std::sync::RwLock;
 
 use crate::modelo::Dados;
 use crate::validacao;
 
-const ARQUIVO: &str = "projetos.json";
+pub const ARQUIVO: &str = "projetos.json";
 const PASTA_EXPORTACOES: &str = "exportacoes";
 
+/// Pasta onde ficam os dados. `None` = pasta atual do aplicativo.
+static PASTA_DADOS: RwLock<Option<PathBuf>> = RwLock::new(None);
+
+pub fn definir_pasta_dados(pasta: Option<PathBuf>) {
+    if let Ok(mut atual) = PASTA_DADOS.write() {
+        *atual = pasta;
+    }
+}
+
+pub fn pasta_dados() -> PathBuf {
+    PASTA_DADOS
+        .read()
+        .ok()
+        .and_then(|p| p.clone())
+        .unwrap_or_else(|| PathBuf::from("."))
+}
+
+pub fn caminho_dados() -> PathBuf {
+    pasta_dados().join(ARQUIVO)
+}
+
+pub fn pasta_exportacoes() -> PathBuf {
+    pasta_dados().join(PASTA_EXPORTACOES)
+}
+
 pub fn carregar() -> Result<Dados, Box<dyn Error>> {
-    carregar_de(Path::new(ARQUIVO))
+    carregar_de(&caminho_dados())
 }
 
 pub fn salvar(dados: &Dados) -> Result<(), Box<dyn Error>> {
-    salvar_em(Path::new(ARQUIVO), dados)
+    salvar_em(&caminho_dados(), dados)
+}
+
+/// Verifica uma pasta candidata a nova pasta de dados. Retorna `Ok(None)` se
+/// ela ainda não tem dados, `Ok(Some(..))` com os dados válidos que ela já
+/// contém, ou um erro se a pasta não existir ou os dados forem inválidos.
+pub fn verificar_pasta(pasta: &Path) -> Result<Option<Dados>, String> {
+    if !pasta.is_dir() {
+        return Err(format!("Pasta não encontrada: {}", pasta.display()));
+    }
+    let arquivo = pasta.join(ARQUIVO);
+    if !arquivo.exists() {
+        return Ok(None);
+    }
+    carregar_de(&arquivo)
+        .map(Some)
+        .map_err(|e| format!("A pasta já contém dados inválidos: {}", e))
 }
 
 /// Lê os dados do arquivo. Um arquivo inexistente gera dados vazios;
@@ -62,9 +104,9 @@ pub fn salvar_em(caminho: &Path, dados: &Dados) -> Result<(), Box<dyn Error>> {
     gravar_atomico(caminho, json.as_bytes())
 }
 
-/// Grava um arquivo exportado na pasta `exportacoes` e devolve o caminho.
+/// Grava um arquivo na pasta `exportacoes` (dentro da pasta de dados).
 pub fn salvar_exportacao(nome: &str, conteudo: &str) -> Result<PathBuf, Box<dyn Error>> {
-    salvar_exportacao_em(Path::new(PASTA_EXPORTACOES), nome, conteudo)
+    salvar_exportacao_em(&pasta_exportacoes(), nome, conteudo)
 }
 
 /// Nome de arquivo exportado, por exemplo `contexto_Hub_2026-12-09_143000.md`.
@@ -225,6 +267,27 @@ mod testes {
         .unwrap()
         .to_string();
         assert!(erro.contains("repetidos"));
+    }
+
+    #[test]
+    fn verifica_nova_pasta_de_dados() {
+        let pasta = pasta_temporaria("nova_pasta");
+        assert!(verificar_pasta(&pasta.join("nao_existe")).is_err());
+        assert!(verificar_pasta(&pasta).unwrap().is_none());
+
+        let mut dados = Dados::default();
+        dados.projetos.push(crate::modelo::Projeto {
+            id: 1,
+            nome: "Existente".into(),
+            ..Default::default()
+        });
+        salvar_em(&pasta.join(ARQUIVO), &dados).unwrap();
+        let lidos = verificar_pasta(&pasta).unwrap().unwrap();
+        assert_eq!(lidos.projetos[0].nome, "Existente");
+
+        fs::write(pasta.join(ARQUIVO), "invalido").unwrap();
+        assert!(verificar_pasta(&pasta).unwrap_err().contains("inválidos"));
+        fs::remove_dir_all(pasta).unwrap();
     }
 
     #[test]

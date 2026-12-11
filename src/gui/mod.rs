@@ -54,14 +54,12 @@ pub fn configurar_tema(ctx: &egui::Context) {
 }
 
 impl DevHub {
-    pub fn new(mut dados: Dados) -> Self {
+    pub fn new(mut dados: Dados, leitura: crate::configuracoes::Leitura) -> Self {
         // Sessão que estava em execução quando o aplicativo foi encerrado.
         let recuperada = dados
             .sessao_ativa
             .as_mut()
             .is_some_and(|ativa| ativa.recuperar());
-
-        let leitura = crate::configuracoes::carregar();
 
         let mut hub = Self {
             dados,

@@ -1,5 +1,6 @@
 #[allow(dead_code)]
 mod anotacoes;
+#[allow(dead_code)]
 mod armazenamento;
 #[allow(dead_code)]
 mod configuracoes;
@@ -25,6 +26,24 @@ use projetos::*;
 use terminal::*;
 
 fn main() {
+    let leitura = configuracoes::carregar();
+    if let Some(copia) = &leitura.corrompido_salvo_em {
+        println!(
+            "Configurações inválidas; cópia preservada em {}",
+            copia.display()
+        );
+    }
+    if let Some(pasta) = leitura.configuracoes.pasta_dados() {
+        if !pasta.is_dir() {
+            println!(
+                "A pasta de dados configurada não foi encontrada: {}",
+                pasta.display()
+            );
+            return;
+        }
+        armazenamento::definir_pasta_dados(Some(pasta));
+    }
+
     let mut dados = match armazenamento::carregar() {
         Ok(dados) => dados,
         Err(erro) => {

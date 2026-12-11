@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-#[derive(Serialize, Deserialize, Default)]
+#[derive(Serialize, Deserialize, Default, Debug)]
 #[serde(default)]
 pub struct Projeto {
     pub id: u32,
@@ -18,7 +18,7 @@ pub struct Projeto {
     pub proximo_id_tarefa: u32,
 }
 
-#[derive(Serialize, Deserialize, Default, PartialEq)]
+#[derive(Serialize, Deserialize, Default, PartialEq, Debug)]
 pub enum Status {
     #[default]
     Planejado,
@@ -40,7 +40,7 @@ impl Status {
     }
 }
 
-#[derive(Serialize, Deserialize, Default)]
+#[derive(Serialize, Deserialize, Default, Debug)]
 pub enum Prioridade {
     Baixa,
     #[default]
@@ -64,7 +64,7 @@ impl Prioridade {
 /// forma que versões antigas do aplicativo não consigam preservar.
 pub const VERSAO_DADOS: u32 = 1;
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, Debug)]
 pub struct Dados {
     /// Ausente em arquivos anteriores à v0.14 (lido como 0).
     #[serde(default)]
@@ -139,7 +139,7 @@ pub struct SessaoAtiva {
     pub interrompida: bool,
     pub notas: NotasSessao,
 }
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, Debug)]
 pub struct Tarefa {
     pub id: u32,
     pub titulo: String,
@@ -149,7 +149,7 @@ pub struct Tarefa {
     pub status: StatusTarefa,
 }
 
-#[derive(Serialize, Deserialize, Default, PartialEq)]
+#[derive(Serialize, Deserialize, Default, PartialEq, Debug)]
 pub enum StatusTarefa {
     #[default]
     Pendente,

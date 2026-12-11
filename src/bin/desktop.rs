@@ -40,6 +40,10 @@ mod gui;
 use eframe::egui;
 
 fn main() -> eframe::Result<()> {
+    let leitura = configuracoes::carregar();
+    if let Some(pasta) = leitura.configuracoes.pasta_dados() {
+        armazenamento::definir_pasta_dados(Some(pasta));
+    }
     let dados = match armazenamento::carregar() {
         Ok(dados) => dados,
         Err(erro) => {
@@ -61,7 +65,7 @@ fn main() -> eframe::Result<()> {
         Box::new(move |cc| {
             gui::configurar_tema(&cc.egui_ctx);
 
-            Ok(Box::new(gui::DevHub::new(dados)))
+            Ok(Box::new(gui::DevHub::new(dados, leitura)))
         }),
     )
 }

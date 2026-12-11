@@ -21,10 +21,59 @@ pub struct CaminhosFerramentas {
     pub claude: String,
 }
 
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(default)]
+pub struct PreferenciasBackup {
+    pub automatico: bool,
+    pub intervalo_horas: u32,
+    /// Quantidade de backups automáticos mantidos (os manuais nunca são apagados).
+    pub manter: usize,
+}
+
+impl Default for PreferenciasBackup {
+    fn default() -> Self {
+        Self {
+            automatico: true,
+            intervalo_horas: 24,
+            manter: 10,
+        }
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(default)]
+pub struct PreferenciasInterface {
+    /// Fator de escala da interface (1.0 = 100%).
+    pub escala: f32,
+    /// Página aberta ao iniciar: dashboard, projetos, tarefas, sessoes ou anotacoes.
+    pub pagina_inicial: String,
+}
+
+impl Default for PreferenciasInterface {
+    fn default() -> Self {
+        Self {
+            escala: 1.0,
+            pagina_inicial: "dashboard".into(),
+        }
+    }
+}
+
 #[derive(Serialize, Deserialize, Default, Clone, Debug, PartialEq)]
 #[serde(default)]
 pub struct Configuracoes {
     pub ferramentas: CaminhosFerramentas,
+    /// Pasta dos dados. Vazio = pasta do aplicativo.
+    pub pasta_dados: String,
+    pub backup: PreferenciasBackup,
+    pub interface: PreferenciasInterface,
+}
+
+impl Configuracoes {
+    /// Pasta de dados configurada, se houver.
+    pub fn pasta_dados(&self) -> Option<PathBuf> {
+        let pasta = self.pasta_dados.trim().trim_matches('"');
+        (!pasta.is_empty()).then(|| PathBuf::from(pasta))
+    }
 }
 
 /// Resultado da leitura: as configurações e, se o arquivo estava corrompido,
@@ -118,6 +167,10 @@ mod testes {
         let c = carregar_de(&caminho, 0).configuracoes;
         assert_eq!(c.ferramentas.claude, "C:/c.exe");
         assert_eq!(c.ferramentas.vscode, "");
+        assert!(c.backup.automatico);
+        assert_eq!(c.backup.intervalo_horas, 24);
+        assert_eq!(c.interface.escala, 1.0);
+        assert_eq!(c.pasta_dados(), None);
         fs::remove_dir_all(p).unwrap();
     }
 
