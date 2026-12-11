@@ -2,6 +2,7 @@ mod anotacoes;
 mod componentes;
 mod contexto;
 mod dashboard;
+mod git;
 mod menu_lateral;
 mod projetos;
 mod sessoes;
@@ -23,6 +24,7 @@ enum Pagina {
     Sessoes,
     Anotacoes,
     Contexto,
+    Git,
 }
 
 pub struct DevHub {
@@ -38,6 +40,7 @@ pub struct DevHub {
     diario: sessoes::Diario,
     caderno: anotacoes::Caderno,
     exportador: contexto::Exportador,
+    git: git::PainelGit,
 }
 
 pub fn configurar_tema(ctx: &egui::Context) {
@@ -65,6 +68,7 @@ impl DevHub {
             diario: sessoes::Diario::default(),
             caderno: anotacoes::Caderno::default(),
             exportador: contexto::Exportador::default(),
+            git: git::PainelGit::default(),
         };
 
         if recuperada {
@@ -139,6 +143,7 @@ impl eframe::App for DevHub {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.manter_sessao(ctx);
         self.manter_anotacoes(ctx);
+        self.manter_git(ctx);
         self.menu_lateral(ctx);
 
         egui::TopBottomPanel::bottom("status").show(ctx, |ui| {
@@ -163,6 +168,7 @@ impl eframe::App for DevHub {
                     Pagina::Sessoes => self.sessoes(ui),
                     Pagina::Anotacoes => self.anotacoes(ui),
                     Pagina::Contexto => self.exportar_contexto(ui),
+                    Pagina::Git => self.repositorios(ui),
                 });
             });
     }

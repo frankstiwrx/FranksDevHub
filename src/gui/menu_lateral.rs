@@ -103,17 +103,20 @@ impl DevHub {
                     self.pagina = Pagina::Contexto;
                 }
 
+                if item_menu(ui, "Git e GitHub", self.pagina == Pagina::Git) {
+                    self.pagina = Pagina::Git;
+                }
+
                 ui.add_space(20.0);
                 ui.separator();
 
                 ui.label(egui::RichText::new("EM BREVE").size(11.0).color(SECUNDARIO));
 
-                for texto in ["GitHub", "Configurações"] {
-                    ui.add_enabled(
-                        false,
-                        egui::Button::new(texto).min_size(egui::vec2(ui.available_width(), 36.0)),
-                    );
-                }
+                ui.add_enabled(
+                    false,
+                    egui::Button::new("Configurações")
+                        .min_size(egui::vec2(ui.available_width(), 36.0)),
+                );
 
                 ui.with_layout(egui::Layout::bottom_up(egui::Align::LEFT), |ui| {
                     ui.label(

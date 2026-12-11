@@ -98,6 +98,14 @@ impl DevHub {
                     .color(SECUNDARIO),
                 );
 
+                if let Some(info) = self.git.info(projeto.id) {
+                    ui.label(
+                        egui::RichText::new(super::git::resumo(info))
+                            .size(12.0)
+                            .color(SECUNDARIO),
+                    );
+                }
+
                 ui.add_space(6.0);
 
                 progresso(ui, projeto.progresso as f32);

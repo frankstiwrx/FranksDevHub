@@ -10,6 +10,8 @@ mod projetos;
 mod seguranca;
 #[allow(dead_code)]
 mod sessoes;
+#[allow(dead_code)]
+mod sistema;
 mod tarefas;
 mod terminal;
 

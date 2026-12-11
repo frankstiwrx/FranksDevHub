@@ -22,6 +22,9 @@ mod contexto;
 #[path = "../git.rs"]
 mod git;
 
+#[path = "../sistema.rs"]
+mod sistema;
+
 #[path = "../gui/mod.rs"]
 mod gui;
 
