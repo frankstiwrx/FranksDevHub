@@ -1,7 +1,9 @@
 mod anotacoes;
 mod componentes;
+mod configuracoes;
 mod contexto;
 mod dashboard;
+mod ferramentas;
 mod git;
 mod menu_lateral;
 mod projetos;
@@ -25,6 +27,7 @@ enum Pagina {
     Anotacoes,
     Contexto,
     Git,
+    Configuracoes,
 }
 
 pub struct DevHub {
@@ -41,6 +44,9 @@ pub struct DevHub {
     caderno: anotacoes::Caderno,
     exportador: contexto::Exportador,
     git: git::PainelGit,
+    configuracoes: crate::configuracoes::Configuracoes,
+    ferramentas_disponiveis: Vec<(crate::ferramentas::Ferramenta, Option<std::path::PathBuf>)>,
+    tela_config: configuracoes::TelaConfiguracoes,
 }
 
 pub fn configurar_tema(ctx: &egui::Context) {
@@ -54,6 +60,8 @@ impl DevHub {
             .sessao_ativa
             .as_mut()
             .is_some_and(|ativa| ativa.recuperar());
+
+        let leitura = crate::configuracoes::carregar();
 
         let mut hub = Self {
             dados,
@@ -69,7 +77,18 @@ impl DevHub {
             caderno: anotacoes::Caderno::default(),
             exportador: contexto::Exportador::default(),
             git: git::PainelGit::default(),
+            configuracoes: leitura.configuracoes,
+            ferramentas_disponiveis: Vec::new(),
+            tela_config: configuracoes::TelaConfiguracoes::default(),
         };
+        hub.detectar_ferramentas();
+
+        if let Some(copia) = leitura.corrompido_salvo_em {
+            hub.mensagem = format!(
+                "Arquivo de configurações inválido. Uma cópia foi preservada em {}",
+                copia.display()
+            );
+        }
 
         if recuperada {
             hub.salvar();
@@ -169,6 +188,7 @@ impl eframe::App for DevHub {
                     Pagina::Anotacoes => self.anotacoes(ui),
                     Pagina::Contexto => self.exportar_contexto(ui),
                     Pagina::Git => self.repositorios(ui),
+                    Pagina::Configuracoes => self.configuracoes(ui),
                 });
             });
     }

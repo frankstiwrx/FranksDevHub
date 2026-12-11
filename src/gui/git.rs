@@ -179,6 +179,7 @@ impl DevHub {
             }
         });
 
+        self.barra_ferramentas(ui, projeto_id);
         ui.add_space(8.0);
 
         match self.git.cache.get(&projeto_id) {

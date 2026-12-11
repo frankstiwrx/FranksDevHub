@@ -46,6 +46,11 @@ impl DevHub {
         ui.add_space(15.0);
         ui.separator();
 
+        if let Some(id) = self.selecionado {
+            self.barra_ferramentas(ui, id);
+            ui.add_space(8.0);
+        }
+
         self.detalhes(ui);
     }
 

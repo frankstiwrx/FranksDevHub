@@ -107,16 +107,13 @@ impl DevHub {
                     self.pagina = Pagina::Git;
                 }
 
-                ui.add_space(20.0);
+                ui.add_space(12.0);
                 ui.separator();
+                ui.add_space(4.0);
 
-                ui.label(egui::RichText::new("EM BREVE").size(11.0).color(SECUNDARIO));
-
-                ui.add_enabled(
-                    false,
-                    egui::Button::new("Configurações")
-                        .min_size(egui::vec2(ui.available_width(), 36.0)),
-                );
+                if item_menu(ui, "Configurações", self.pagina == Pagina::Configuracoes) {
+                    self.pagina = Pagina::Configuracoes;
+                }
 
                 ui.with_layout(egui::Layout::bottom_up(egui::Align::LEFT), |ui| {
                     ui.label(
