@@ -23,6 +23,12 @@ pub fn indicador(ui: &mut egui::Ui, titulo: &str, valor: usize, largura: f32) {
 }
 
 pub fn indicador_texto(ui: &mut egui::Ui, titulo: &str, valor: &str, largura: f32) {
+    // Valores longos (ex.: "83h 30min") usam fonte menor para caber no cartão.
+    let tamanho = if valor.chars().count() > 6 {
+        26.0
+    } else {
+        36.0
+    };
     cartao(ui, |ui| {
         ui.set_width(largura);
         ui.set_min_height(80.0);
@@ -34,7 +40,7 @@ pub fn indicador_texto(ui: &mut egui::Ui, titulo: &str, valor: &str, largura: f3
 
             ui.label(
                 egui::RichText::new(valor)
-                    .size(36.0)
+                    .size(tamanho)
                     .strong()
                     .color(DESTAQUE),
             );
@@ -81,6 +87,11 @@ pub fn barra(ui: &mut egui::Ui, rotulo: &str, valor: &str, percentual: f32) {
 
         ui.painter().rect_filled(preenchimento, 4, DESTAQUE);
     }
+}
+
+/// Texto de exemplo para campos vazios.
+pub fn texto_dica(texto: &str) -> egui::RichText {
+    egui::RichText::new(texto).color(DICA)
 }
 
 pub fn rotulo_secao(ui: &mut egui::Ui, texto: &str) {

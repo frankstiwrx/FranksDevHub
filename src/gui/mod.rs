@@ -21,7 +21,7 @@ use crate::modelo::{Dados, Projeto};
 
 use tema::*;
 
-#[derive(PartialEq)]
+#[derive(PartialEq, Debug)]
 enum Pagina {
     Dashboard,
     Projetos,
@@ -239,17 +239,20 @@ impl eframe::App for DevHub {
                     return;
                 }
                 self.aviso_conflito(ui);
-                egui::ScrollArea::vertical().show(ui, |ui| match self.pagina {
-                    Pagina::Dashboard => self.dashboard(ui),
-                    Pagina::Projetos => self.projetos(ui),
-                    Pagina::Tarefas => self.tarefas(ui),
-                    Pagina::Sessoes => self.sessoes(ui),
-                    Pagina::Anotacoes => self.anotacoes(ui),
-                    Pagina::Contexto => self.exportar_contexto(ui),
-                    Pagina::Git => self.repositorios(ui),
-                    Pagina::Configuracoes => self.configuracoes(ui),
-                    Pagina::Recuperacao => self.tela_recuperacao(ui),
-                });
+                // Cada página guarda a própria posição de rolagem.
+                egui::ScrollArea::vertical()
+                    .id_salt(format!("pagina_{:?}", self.pagina))
+                    .show(ui, |ui| match self.pagina {
+                        Pagina::Dashboard => self.dashboard(ui),
+                        Pagina::Projetos => self.projetos(ui),
+                        Pagina::Tarefas => self.tarefas(ui),
+                        Pagina::Sessoes => self.sessoes(ui),
+                        Pagina::Anotacoes => self.anotacoes(ui),
+                        Pagina::Contexto => self.exportar_contexto(ui),
+                        Pagina::Git => self.repositorios(ui),
+                        Pagina::Configuracoes => self.configuracoes(ui),
+                        Pagina::Recuperacao => self.tela_recuperacao(ui),
+                    });
             });
     }
 }

@@ -20,6 +20,10 @@ pub const SUCESSO: egui::Color32 = egui::Color32::from_rgb(129, 185, 154);
 
 pub const ERRO: egui::Color32 = egui::Color32::from_rgb(235, 115, 115);
 
+/// Texto de exemplo dentro de campos vazios (mais apagado que o secundário,
+/// para não parecer um valor já preenchido).
+pub const DICA: egui::Color32 = egui::Color32::from_rgb(110, 118, 133);
+
 pub fn aplicar(ctx: &egui::Context) {
     ctx.set_theme(egui::Theme::Dark);
 

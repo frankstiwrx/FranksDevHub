@@ -1,15 +1,21 @@
-use super::DevHub;
+use super::{DevHub, componentes::*, tema::*};
 use crate::modelo::{Prioridade, Status};
 use eframe::egui;
 
 impl DevHub {
     // Gerenciamento de projetos
     pub(super) fn projetos(&mut self, ui: &mut egui::Ui) {
-        ui.heading("Gerenciamento de projetos");
-        ui.add_space(15.0);
+        titulo_pagina(
+            ui,
+            "Projetos",
+            "Cadastre, edite e acompanhe os seus projetos.",
+        );
 
         ui.horizontal(|ui| {
-            ui.text_edit_singleline(&mut self.novo_nome);
+            ui.add(
+                egui::TextEdit::singleline(&mut self.novo_nome)
+                    .hint_text(texto_dica("Nome do novo projeto")),
+            );
 
             if ui.button("+ Novo projeto").clicked() {
                 self.cadastrar();
@@ -18,30 +24,41 @@ impl DevHub {
 
         ui.add_space(10.0);
 
-        ui.add(egui::TextEdit::singleline(&mut self.busca).hint_text("Pesquisar projetos..."));
+        ui.add(
+            egui::TextEdit::singleline(&mut self.busca)
+                .hint_text(texto_dica("Pesquisar projetos...")),
+        );
 
         ui.add_space(10.0);
 
         let busca = self.busca.to_lowercase();
 
-        for projeto in &self.dados.projetos {
-            if !projeto.nome.to_lowercase().contains(&busca)
-                && !projeto.linguagem.to_lowercase().contains(&busca)
-            {
-                continue;
-            }
+        // Lista com altura limitada: com muitos projetos, o formulário de
+        // edição continua logo abaixo, sem rolar a página inteira.
+        egui::ScrollArea::vertical()
+            .id_salt("lista_projetos")
+            .max_height(260.0)
+            .auto_shrink([false, true])
+            .show(ui, |ui| {
+                for projeto in &self.dados.projetos {
+                    if !projeto.nome.to_lowercase().contains(&busca)
+                        && !projeto.linguagem.to_lowercase().contains(&busca)
+                    {
+                        continue;
+                    }
 
-            if ui
-                .selectable_label(
-                    self.selecionado == Some(projeto.id),
-                    format!("[{}] {}", projeto.id, projeto.nome),
-                )
-                .clicked()
-            {
-                self.selecionado = Some(projeto.id);
-                self.confirmar_exclusao = false;
-            }
-        }
+                    if ui
+                        .selectable_label(
+                            self.selecionado == Some(projeto.id),
+                            format!("[{}] {}", projeto.id, projeto.nome),
+                        )
+                        .clicked()
+                    {
+                        self.selecionado = Some(projeto.id);
+                        self.confirmar_exclusao = false;
+                    }
+                }
+            });
 
         ui.add_space(15.0);
         ui.separator();
@@ -154,7 +171,7 @@ impl DevHub {
         }
 
         if !nome_valido {
-            ui.colored_label(egui::Color32::LIGHT_RED, "O nome não pode ser vazio.");
+            ui.colored_label(ERRO, "O nome não pode ser vazio.");
         }
 
         ui.add_space(10.0);
@@ -165,7 +182,7 @@ impl DevHub {
 
         if self.confirmar_exclusao {
             ui.colored_label(
-                egui::Color32::LIGHT_RED,
+                ERRO,
                 "Confirma a exclusão do projeto, suas tarefas, sessões e anotações?",
             );
 

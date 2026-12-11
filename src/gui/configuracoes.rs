@@ -94,7 +94,7 @@ impl DevHub {
                 status(ui, encontrado(ferramenta));
                 ui.add(
                     egui::TextEdit::singleline(campo)
-                        .hint_text(dica)
+                        .hint_text(texto_dica(dica))
                         .desired_width(f32::INFINITY),
                 );
                 ui.add_space(6.0);
