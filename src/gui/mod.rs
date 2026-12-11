@@ -7,6 +7,7 @@ mod ferramentas;
 mod git;
 mod menu_lateral;
 mod projetos;
+mod recuperacao;
 mod sessoes;
 mod tarefas;
 mod tema;
@@ -28,6 +29,7 @@ enum Pagina {
     Contexto,
     Git,
     Configuracoes,
+    Recuperacao,
 }
 
 pub struct DevHub {
@@ -47,6 +49,10 @@ pub struct DevHub {
     configuracoes: crate::configuracoes::Configuracoes,
     ferramentas_disponiveis: Vec<(crate::ferramentas::Ferramenta, Option<std::path::PathBuf>)>,
     tela_config: configuracoes::TelaConfiguracoes,
+    /// Motivo pelo qual os dados não puderam ser abertos. Enquanto houver um
+    /// bloqueio, nada é gravado.
+    bloqueio: Option<String>,
+    recuperacao: recuperacao::Recuperacao,
 }
 
 pub fn configurar_tema(ctx: &egui::Context) {
@@ -54,12 +60,21 @@ pub fn configurar_tema(ctx: &egui::Context) {
 }
 
 impl DevHub {
-    pub fn new(mut dados: Dados, leitura: crate::configuracoes::Leitura) -> Self {
+    pub fn new(
+        carregamento: Result<Dados, String>,
+        leitura: crate::configuracoes::Leitura,
+    ) -> Self {
+        let (mut dados, bloqueio) = match carregamento {
+            Ok(dados) => (dados, None),
+            Err(erro) => (Dados::default(), Some(erro)),
+        };
+
         // Sessão que estava em execução quando o aplicativo foi encerrado.
-        let recuperada = dados
-            .sessao_ativa
-            .as_mut()
-            .is_some_and(|ativa| ativa.recuperar());
+        let recuperada = bloqueio.is_none()
+            && dados
+                .sessao_ativa
+                .as_mut()
+                .is_some_and(|ativa| ativa.recuperar());
 
         let mut hub = Self {
             dados,
@@ -78,6 +93,8 @@ impl DevHub {
             configuracoes: leitura.configuracoes,
             ferramentas_disponiveis: Vec::new(),
             tela_config: configuracoes::TelaConfiguracoes::default(),
+            bloqueio,
+            recuperacao: recuperacao::Recuperacao::default(),
         };
         hub.detectar_ferramentas();
 
@@ -86,6 +103,11 @@ impl DevHub {
                 "Arquivo de configurações inválido. Uma cópia foi preservada em {}",
                 copia.display()
             );
+        }
+
+        if hub.bloqueio.is_some() {
+            hub.pagina = Pagina::Recuperacao;
+            return hub;
         }
 
         if recuperada {
@@ -98,6 +120,10 @@ impl DevHub {
     }
 
     fn salvar(&mut self) {
+        if self.bloqueio.is_some() {
+            self.mensagem = "Modo de recuperação: nada foi gravado.".into();
+            return;
+        }
         match armazenamento::salvar(&self.dados) {
             Ok(()) => {
                 self.mensagem = "Dados salvos!".to_string();
@@ -158,10 +184,13 @@ impl DevHub {
 
 impl eframe::App for DevHub {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        self.manter_sessao(ctx);
-        self.manter_anotacoes(ctx);
-        self.manter_git(ctx);
-        self.menu_lateral(ctx);
+        let bloqueado = self.bloqueio.is_some();
+        if !bloqueado {
+            self.manter_sessao(ctx);
+            self.manter_anotacoes(ctx);
+            self.manter_git(ctx);
+            self.menu_lateral(ctx);
+        }
 
         egui::TopBottomPanel::bottom("status").show(ctx, |ui| {
             ui.horizontal(|ui| {
@@ -178,6 +207,10 @@ impl eframe::App for DevHub {
         egui::CentralPanel::default()
             .frame(egui::Frame::new().fill(FUNDO).inner_margin(24))
             .show(ctx, |ui| {
+                if self.bloqueio.is_some() {
+                    egui::ScrollArea::vertical().show(ui, |ui| self.tela_recuperacao(ui));
+                    return;
+                }
                 egui::ScrollArea::vertical().show(ui, |ui| match self.pagina {
                     Pagina::Dashboard => self.dashboard(ui),
                     Pagina::Projetos => self.projetos(ui),
@@ -187,6 +220,7 @@ impl eframe::App for DevHub {
                     Pagina::Contexto => self.exportar_contexto(ui),
                     Pagina::Git => self.repositorios(ui),
                     Pagina::Configuracoes => self.configuracoes(ui),
+                    Pagina::Recuperacao => self.tela_recuperacao(ui),
                 });
             });
     }

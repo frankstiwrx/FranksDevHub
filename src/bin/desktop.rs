@@ -44,14 +44,19 @@ use eframe::egui;
 
 fn main() -> eframe::Result<()> {
     let leitura = configuracoes::carregar();
-    if let Some(pasta) = leitura.configuracoes.pasta_dados() {
-        armazenamento::definir_pasta_dados(Some(pasta));
-    }
-    let dados = match armazenamento::carregar() {
-        Ok(dados) => dados,
-        Err(erro) => {
-            eprintln!("Erro ao carregar projetos: {}", erro);
-            return Ok(());
+
+    // Uma falha de leitura abre o modo de recuperação, sem gravar nada.
+    let carregamento = match leitura.configuracoes.pasta_dados() {
+        Some(pasta) if !pasta.is_dir() => {
+            armazenamento::definir_pasta_dados(Some(pasta.clone()));
+            Err(format!(
+                "A pasta de dados configurada não foi encontrada: {}",
+                pasta.display()
+            ))
+        }
+        pasta => {
+            armazenamento::definir_pasta_dados(pasta);
+            armazenamento::carregar().map_err(|e| e.to_string())
         }
     };
 
@@ -68,7 +73,7 @@ fn main() -> eframe::Result<()> {
         Box::new(move |cc| {
             gui::configurar_tema(&cc.egui_ctx);
 
-            Ok(Box::new(gui::DevHub::new(dados, leitura)))
+            Ok(Box::new(gui::DevHub::new(carregamento, leitura)))
         }),
     )
 }
