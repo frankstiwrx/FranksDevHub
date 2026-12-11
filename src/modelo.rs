@@ -60,8 +60,15 @@ impl Prioridade {
     }
 }
 
+/// Versão do formato do arquivo de dados. Aumente ao mudar a estrutura de
+/// forma que versões antigas do aplicativo não consigam preservar.
+pub const VERSAO_DADOS: u32 = 1;
+
 #[derive(Serialize, Deserialize)]
 pub struct Dados {
+    /// Ausente em arquivos anteriores à v0.14 (lido como 0).
+    #[serde(default)]
+    pub versao_dados: u32,
     pub projetos: Vec<Projeto>,
     pub proximo_id: u32,
     #[serde(default)]
@@ -79,6 +86,7 @@ pub struct Dados {
 impl Default for Dados {
     fn default() -> Self {
         Self {
+            versao_dados: VERSAO_DADOS,
             projetos: Vec::new(),
             proximo_id: 1,
             sessoes: Vec::new(),

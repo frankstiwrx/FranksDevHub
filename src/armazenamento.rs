@@ -4,6 +4,7 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 use crate::modelo::Dados;
+use crate::validacao;
 
 const ARQUIVO: &str = "projetos.json";
 const PASTA_EXPORTACOES: &str = "exportacoes";
@@ -20,13 +21,23 @@ pub fn salvar(dados: &Dados) -> Result<(), Box<dyn Error>> {
 /// qualquer outra falha é devolvida para que o arquivo não seja sobrescrito.
 pub fn carregar_de(caminho: &Path) -> Result<Dados, Box<dyn Error>> {
     match fs::read_to_string(caminho) {
-        Ok(conteudo) => {
-            let dados = serde_json::from_str(&conteudo)?;
-            Ok(dados)
-        }
+        Ok(conteudo) => interpretar(&conteudo),
         Err(erro) if erro.kind() == io::ErrorKind::NotFound => Ok(Dados::default()),
         Err(erro) => Err(erro.into()),
     }
+}
+
+/// Converte o JSON em dados válidos: verifica o formato e a integridade e
+/// corrige contadores atrasados.
+pub fn interpretar(conteudo: &str) -> Result<Dados, Box<dyn Error>> {
+    let mut dados: Dados = serde_json::from_str(conteudo)
+        .map_err(|e| format!("Arquivo de dados inválido ou corrompido: {}", e))?;
+    let relatorio = validacao::validar(&dados);
+    if !relatorio.valido() {
+        return Err(relatorio.erros.join(" ").into());
+    }
+    validacao::normalizar(&mut dados);
+    Ok(dados)
 }
 
 /// Grava em um arquivo temporário e só então substitui o original, para que
@@ -148,6 +159,8 @@ mod testes {
         assert_eq!(dados.projetos[0].tarefas.len(), 1);
         assert!(dados.sessoes.is_empty());
         assert!(dados.sessao_ativa.is_none());
+        // Arquivo antigo é promovido ao formato atual.
+        assert_eq!(dados.versao_dados, crate::modelo::VERSAO_DADOS);
         fs::remove_dir_all(pasta).unwrap();
     }
 
@@ -189,6 +202,29 @@ mod testes {
         assert!(carregar_de(&caminho).is_err());
         assert_eq!(fs::read_to_string(&caminho).unwrap(), "{ corrompido");
         fs::remove_dir_all(pasta).unwrap();
+    }
+
+    #[test]
+    fn formato_mais_novo_nao_e_carregado() {
+        let pasta = pasta_temporaria("formato_novo");
+        let caminho = pasta.join("projetos.json");
+        let conteudo = r#"{"versao_dados": 999, "projetos": [], "proximo_id": 1}"#;
+        fs::write(&caminho, conteudo).unwrap();
+        let erro = carregar_de(&caminho).err().unwrap().to_string();
+        assert!(erro.contains("versão mais nova"));
+        assert_eq!(fs::read_to_string(&caminho).unwrap(), conteudo);
+        fs::remove_dir_all(pasta).unwrap();
+    }
+
+    #[test]
+    fn ids_repetidos_nao_sao_carregados() {
+        let erro = interpretar(
+            r#"{"projetos": [{"id": 1, "nome": "a"}, {"id": 1, "nome": "b"}], "proximo_id": 2}"#,
+        )
+        .err()
+        .unwrap()
+        .to_string();
+        assert!(erro.contains("repetidos"));
     }
 
     #[test]

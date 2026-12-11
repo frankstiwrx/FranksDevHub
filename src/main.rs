@@ -18,6 +18,8 @@ mod sessoes;
 mod sistema;
 mod tarefas;
 mod terminal;
+#[allow(dead_code)]
+mod validacao;
 
 use projetos::*;
 use terminal::*;

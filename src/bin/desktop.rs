@@ -31,6 +31,9 @@ mod git;
 #[path = "../sistema.rs"]
 mod sistema;
 
+#[path = "../validacao.rs"]
+mod validacao;
+
 #[path = "../gui/mod.rs"]
 mod gui;
 
