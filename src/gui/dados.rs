@@ -193,7 +193,7 @@ impl DevHub {
             if self.configuracoes.pasta_dados().is_some()
                 && ui.button("Voltar a usar a pasta do aplicativo").clicked()
             {
-                acao = Some(Acao::PedirMudancaPasta(PathBuf::from(".")));
+                acao = Some(Acao::PedirMudancaPasta(configuracoes::pasta_base()));
             }
         });
 
@@ -550,7 +550,7 @@ impl DevHub {
                         .map_err(|e| format!("Não foi possível copiar os dados: {}", e))?;
                 }
                 let mut novas = self.configuracoes.clone();
-                novas.pasta_dados = if pasta == absoluto(PathBuf::from(".")) {
+                novas.pasta_dados = if pasta == absoluto(configuracoes::pasta_base()) {
                     String::new()
                 } else {
                     pasta.display().to_string()

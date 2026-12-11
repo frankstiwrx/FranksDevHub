@@ -13,7 +13,7 @@ use crate::validacao;
 pub const ARQUIVO: &str = "projetos.json";
 const PASTA_EXPORTACOES: &str = "exportacoes";
 
-/// Pasta onde ficam os dados. `None` = pasta atual do aplicativo.
+/// Pasta onde ficam os dados. `None` = pasta do aplicativo.
 static PASTA_DADOS: RwLock<Option<PathBuf>> = RwLock::new(None);
 
 pub fn definir_pasta_dados(pasta: Option<PathBuf>) {
@@ -27,7 +27,7 @@ pub fn pasta_dados() -> PathBuf {
         .read()
         .ok()
         .and_then(|p| p.clone())
-        .unwrap_or_else(|| PathBuf::from("."))
+        .unwrap_or_else(crate::configuracoes::pasta_base)
 }
 
 pub fn caminho_dados() -> PathBuf {

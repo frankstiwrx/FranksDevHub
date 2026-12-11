@@ -5,6 +5,7 @@ use std::error::Error;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 
 use serde::{Deserialize, Serialize};
 
@@ -83,12 +84,67 @@ pub struct Leitura {
     pub corrompido_salvo_em: Option<PathBuf>,
 }
 
+static PASTA_BASE: OnceLock<PathBuf> = OnceLock::new();
+
+/// Pasta do aplicativo: onde ficam `configuracoes.json` e, se nenhuma outra
+/// pasta for configurada, os dados. Calculada uma vez por execução.
+pub fn pasta_base() -> PathBuf {
+    PASTA_BASE
+        .get_or_init(|| {
+            let atual = std::env::current_dir().ok();
+            let exe = std::env::current_exe()
+                .ok()
+                .and_then(|p| p.parent().map(Path::to_path_buf));
+            let appdata =
+                std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("FranksDevHub"));
+            escolher_pasta_base(atual.as_deref(), exe.as_deref(), appdata.as_deref())
+        })
+        .clone()
+}
+
+fn tem_dados(pasta: &Path) -> bool {
+    pasta.join(ARQUIVO).is_file() || pasta.join(crate::armazenamento::ARQUIVO).is_file()
+}
+
+fn gravavel(pasta: &Path) -> bool {
+    let teste = pasta.join(".franksdevhub_teste_escrita");
+    let ok = fs::write(&teste, b"").is_ok();
+    let _ = fs::remove_file(&teste);
+    ok
+}
+
+/// Regras, em ordem:
+/// 1. a pasta atual, se já contém dados do FranksDevHub (compatibilidade com
+///    o uso anterior e com `cargo run` na pasta do código);
+/// 2. a pasta do executável, se já contém dados ou permite gravação (modo
+///    portátil, inclusive ao abrir por duplo clique ou atalho);
+/// 3. `%APPDATA%\FranksDevHub`, quando a pasta do executável é protegida.
+pub fn escolher_pasta_base(
+    atual: Option<&Path>,
+    exe: Option<&Path>,
+    appdata: Option<&Path>,
+) -> PathBuf {
+    if let Some(atual) = atual.filter(|p| tem_dados(p)) {
+        return atual.to_path_buf();
+    }
+    if let Some(exe) = exe.filter(|p| tem_dados(p) || gravavel(p)) {
+        return exe.to_path_buf();
+    }
+    if let Some(appdata) = appdata.filter(|p| fs::create_dir_all(p).is_ok() && gravavel(p)) {
+        return appdata.to_path_buf();
+    }
+    atual
+        .or(exe)
+        .map(Path::to_path_buf)
+        .unwrap_or_else(|| PathBuf::from("."))
+}
+
 pub fn carregar() -> Leitura {
-    carregar_de(Path::new(ARQUIVO), crate::sessoes::agora())
+    carregar_de(&pasta_base().join(ARQUIVO), crate::sessoes::agora())
 }
 
 pub fn salvar(configuracoes: &Configuracoes) -> Result<(), Box<dyn Error>> {
-    salvar_em(Path::new(ARQUIVO), configuracoes)
+    salvar_em(&pasta_base().join(ARQUIVO), configuracoes)
 }
 
 /// Um arquivo corrompido nunca é sobrescrito: ele é renomeado para
@@ -171,6 +227,39 @@ mod testes {
         assert_eq!(c.backup.intervalo_horas, 24);
         assert_eq!(c.interface.escala, 1.0);
         assert_eq!(c.pasta_dados(), None);
+        fs::remove_dir_all(p).unwrap();
+    }
+
+    #[test]
+    fn escolhe_pasta_base() {
+        let p = pasta("base");
+        let atual = p.join("atual");
+        let exe = p.join("exe");
+        let appdata = p.join("appdata");
+        fs::create_dir_all(&atual).unwrap();
+        fs::create_dir_all(&exe).unwrap();
+
+        // Sem dados em lugar nenhum: pasta do executável (modo portátil).
+        assert_eq!(
+            escolher_pasta_base(Some(&atual), Some(&exe), Some(&appdata)),
+            exe
+        );
+
+        // Pasta atual com dados tem prioridade (uso anterior / cargo run).
+        fs::write(atual.join("projetos.json"), "{}").unwrap();
+        assert_eq!(
+            escolher_pasta_base(Some(&atual), Some(&exe), Some(&appdata)),
+            atual
+        );
+
+        // Executável em pasta inexistente/sem permissão: usa o APPDATA.
+        let protegida = p.join("nao_existe");
+        assert_eq!(
+            escolher_pasta_base(Some(&exe), Some(&protegida), Some(&appdata)),
+            appdata
+        );
+        assert!(appdata.is_dir());
+        assert!(!appdata.join(".franksdevhub_teste_escrita").exists());
         fs::remove_dir_all(p).unwrap();
     }
 
