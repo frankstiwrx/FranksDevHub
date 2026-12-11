@@ -1,8 +1,11 @@
+use std::collections::HashMap;
 use std::error::Error;
+use std::fmt;
 use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
-use std::sync::RwLock;
+use std::sync::{Mutex, RwLock};
+use std::time::SystemTime;
 
 use crate::modelo::Dados;
 use crate::validacao;
@@ -59,14 +62,83 @@ pub fn verificar_pasta(pasta: &Path) -> Result<Option<Dados>, String> {
         .map_err(|e| format!("A pasta já contém dados inválidos: {}", e))
 }
 
+// ----- Proteção contra sobrescrita -----
+//
+// Ao ler ou gravar um arquivo de dados, guardamos a data de modificação e o
+// tamanho. Antes de gravar de novo, conferimos: se outro programa (ou outra
+// janela do FranksDevHub, ou o terminal) alterou o arquivo nesse meio tempo,
+// a gravação é recusada com `Conflito` em vez de apagar as alterações dele.
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+struct Marca {
+    modificado: Option<SystemTime>,
+    tamanho: u64,
+}
+
+/// Estado conhecido de cada arquivo (`None` = o arquivo não existia).
+static MARCAS: Mutex<Option<HashMap<PathBuf, Option<Marca>>>> = Mutex::new(None);
+
+/// O arquivo de dados foi alterado fora desta instância desde a última leitura.
+#[derive(Debug)]
+pub struct Conflito;
+
+impl fmt::Display for Conflito {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(
+            "O arquivo de dados foi alterado por outro programa ou outra janela do \
+             FranksDevHub desde a última leitura. Nada foi gravado para não perder \
+             essas alterações.",
+        )
+    }
+}
+
+impl Error for Conflito {}
+
+pub fn eh_conflito(erro: &(dyn Error + 'static)) -> bool {
+    erro.downcast_ref::<Conflito>().is_some()
+}
+
+fn chave(caminho: &Path) -> PathBuf {
+    std::path::absolute(caminho).unwrap_or_else(|_| caminho.to_path_buf())
+}
+
+fn marca_atual(caminho: &Path) -> Option<Marca> {
+    let meta = fs::metadata(caminho).ok()?;
+    Some(Marca {
+        modificado: meta.modified().ok(),
+        tamanho: meta.len(),
+    })
+}
+
+/// Registra o estado atual do arquivo como o estado conhecido.
+pub fn registrar_estado_de(caminho: &Path) {
+    if let Ok(mut marcas) = MARCAS.lock() {
+        marcas
+            .get_or_insert_with(HashMap::new)
+            .insert(chave(caminho), marca_atual(caminho));
+    }
+}
+
+fn conferir(caminho: &Path) -> Result<(), Conflito> {
+    let Ok(marcas) = MARCAS.lock() else {
+        return Ok(());
+    };
+    match marcas.as_ref().and_then(|m| m.get(&chave(caminho))) {
+        Some(conhecida) if *conhecida != marca_atual(caminho) => Err(Conflito),
+        _ => Ok(()),
+    }
+}
+
 /// Lê os dados do arquivo. Um arquivo inexistente gera dados vazios;
 /// qualquer outra falha é devolvida para que o arquivo não seja sobrescrito.
 pub fn carregar_de(caminho: &Path) -> Result<Dados, Box<dyn Error>> {
-    match fs::read_to_string(caminho) {
-        Ok(conteudo) => interpretar(&conteudo),
-        Err(erro) if erro.kind() == io::ErrorKind::NotFound => Ok(Dados::default()),
-        Err(erro) => Err(erro.into()),
-    }
+    let dados = match fs::read_to_string(caminho) {
+        Ok(conteudo) => interpretar(&conteudo)?,
+        Err(erro) if erro.kind() == io::ErrorKind::NotFound => Dados::default(),
+        Err(erro) => return Err(erro.into()),
+    };
+    registrar_estado_de(caminho);
+    Ok(dados)
 }
 
 /// Converte o JSON em dados válidos: verifica o formato e a integridade e
@@ -99,9 +171,20 @@ pub fn gravar_atomico(caminho: &Path, conteudo: &[u8]) -> Result<(), Box<dyn Err
     Ok(())
 }
 
+/// Grava os dados, recusando com `Conflito` se o arquivo foi alterado fora
+/// desta instância desde a última leitura ou gravação.
 pub fn salvar_em(caminho: &Path, dados: &Dados) -> Result<(), Box<dyn Error>> {
+    conferir(caminho)?;
+    salvar_em_sem_conferir(caminho, dados)
+}
+
+/// Grava sem conferir conflitos. Use somente depois que o usuário decidiu
+/// manter a versão desta janela e a versão do disco já foi preservada.
+pub fn salvar_em_sem_conferir(caminho: &Path, dados: &Dados) -> Result<(), Box<dyn Error>> {
     let json = serde_json::to_string_pretty(dados)?;
-    gravar_atomico(caminho, json.as_bytes())
+    gravar_atomico(caminho, json.as_bytes())?;
+    registrar_estado_de(caminho);
+    Ok(())
 }
 
 /// Grava um arquivo na pasta `exportacoes` (dentro da pasta de dados).
@@ -267,6 +350,49 @@ mod testes {
         .unwrap()
         .to_string();
         assert!(erro.contains("repetidos"));
+    }
+
+    #[test]
+    fn detecta_alteracao_externa_antes_de_gravar() {
+        let pasta = pasta_temporaria("conflito");
+        let caminho = pasta.join(ARQUIVO);
+        let mut dados = Dados::default();
+        salvar_em(&caminho, &dados).unwrap();
+
+        // Gravações seguidas da mesma instância não geram conflito.
+        dados.proximo_id = 5;
+        salvar_em(&caminho, &dados).unwrap();
+        carregar_de(&caminho).unwrap();
+        salvar_em(&caminho, &dados).unwrap();
+
+        // Outro programa altera o arquivo (tamanho diferente).
+        let externo = r#"{"projetos": [{"id": 1, "nome": "Do terminal"}], "proximo_id": 2}"#;
+        fs::write(&caminho, externo).unwrap();
+        let erro = salvar_em(&caminho, &dados).err().unwrap();
+        assert!(eh_conflito(erro.as_ref()));
+        assert_eq!(fs::read_to_string(&caminho).unwrap(), externo);
+
+        // Após decidir manter a versão desta janela, a gravação é permitida.
+        salvar_em_sem_conferir(&caminho, &dados).unwrap();
+        salvar_em(&caminho, &dados).unwrap();
+
+        // Recarregar também resolve: o novo estado passa a ser o conhecido.
+        fs::write(&caminho, externo).unwrap();
+        assert!(salvar_em(&caminho, &dados).is_err());
+        let lidos = carregar_de(&caminho).unwrap();
+        assert_eq!(lidos.projetos[0].nome, "Do terminal");
+        salvar_em(&caminho, &lidos).unwrap();
+        fs::remove_dir_all(pasta).unwrap();
+    }
+
+    #[test]
+    fn arquivo_removido_externamente_e_conflito() {
+        let pasta = pasta_temporaria("conflito_removido");
+        let caminho = pasta.join(ARQUIVO);
+        salvar_em(&caminho, &Dados::default()).unwrap();
+        fs::remove_file(&caminho).unwrap();
+        assert!(salvar_em(&caminho, &Dados::default()).is_err());
+        fs::remove_dir_all(pasta).unwrap();
     }
 
     #[test]

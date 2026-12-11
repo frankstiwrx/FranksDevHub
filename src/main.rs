@@ -141,6 +141,19 @@ fn main() {
 
     if alteracao_pendente && let Err(erro) = armazenamento::salvar(&dados) {
         println!("Atenção: alterações não salvas: {}", erro);
+        // Guarda uma cópia para que nada se perca.
+        match backup::criar(
+            &armazenamento::pasta_dados(),
+            &dados,
+            backup::Tipo::Conflito,
+            sessoes::agora(),
+        ) {
+            Ok(copia) => println!(
+                "Uma cópia das suas alterações foi salva em {}",
+                copia.display()
+            ),
+            Err(e) => println!("Não foi possível salvar uma cópia: {}", e),
+        }
     }
 
     println!("Encerrando FranksDevHub...");

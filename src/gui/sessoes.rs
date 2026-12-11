@@ -192,7 +192,8 @@ fn texto_ultima_atividade(notas: &NotasSessao) -> &str {
 impl DevHub {
     /// Grava os dados sem alterar a mensagem da barra de status em caso de sucesso.
     pub(super) fn salvar_silencioso(&mut self) {
-        if self.bloqueio.is_some() {
+        if self.bloqueio.is_some() || self.conflito {
+            self.alterado = true;
             return;
         }
         match armazenamento::salvar(&self.dados) {
@@ -201,8 +202,7 @@ impl DevHub {
                 self.diario.rascunho_alterado = false;
             }
             Err(erro) => {
-                self.mensagem = format!("Erro ao salvar a sessão: {}", erro);
-                self.alterado = true;
+                self.registrar_erro_gravacao(erro.as_ref());
             }
         }
         self.diario.ultimo_salvamento = sessoes::agora();

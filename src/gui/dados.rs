@@ -139,7 +139,7 @@ impl DevHub {
 
     /// Troca os dados em memória (restauração, importação ou nova pasta) e
     /// limpa estados de tela que apontavam para os dados antigos.
-    fn trocar_dados(&mut self, mut novos: Dados) {
+    pub(super) fn trocar_dados(&mut self, mut novos: Dados) {
         if let Some(ativa) = novos.sessao_ativa.as_mut() {
             ativa.recuperar();
         }

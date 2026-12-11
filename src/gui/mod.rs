@@ -1,6 +1,7 @@
 mod anotacoes;
 mod componentes;
 mod configuracoes;
+mod conflito;
 mod contexto;
 mod dados;
 mod dashboard;
@@ -55,6 +56,9 @@ pub struct DevHub {
     bloqueio: Option<String>,
     recuperacao: recuperacao::Recuperacao,
     tela_dados: dados::TelaDados,
+    /// O arquivo foi alterado fora desta janela; gravações ficam suspensas
+    /// até o usuário escolher qual versão manter.
+    conflito: bool,
 }
 
 pub fn configurar_tema(ctx: &egui::Context) {
@@ -98,6 +102,7 @@ impl DevHub {
             bloqueio,
             recuperacao: recuperacao::Recuperacao::default(),
             tela_dados: dados::TelaDados::default(),
+            conflito: false,
         };
         hub.detectar_ferramentas();
 
@@ -130,14 +135,18 @@ impl DevHub {
             self.mensagem = "Modo de recuperação: nada foi gravado.".into();
             return;
         }
+        if self.conflito {
+            self.alterado = true;
+            self.mensagem = "Resolva o conflito de gravação antes de salvar.".into();
+            return;
+        }
         match armazenamento::salvar(&self.dados) {
             Ok(()) => {
                 self.mensagem = "Dados salvos!".to_string();
                 self.alterado = false;
             }
             Err(erro) => {
-                self.mensagem = format!("Erro ao salvar: {}", erro);
-                self.alterado = true;
+                self.registrar_erro_gravacao(erro.as_ref());
             }
         }
     }
@@ -192,6 +201,16 @@ impl eframe::App for DevHub {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.aplicar_interface(ctx);
         let bloqueado = self.bloqueio.is_some();
+
+        // Fechar a janela com um conflito pendente não pode perder os dados.
+        if self.conflito && !bloqueado && ctx.input(|i| i.viewport().close_requested()) {
+            let _ = crate::backup::criar(
+                &armazenamento::pasta_dados(),
+                &self.dados,
+                crate::backup::Tipo::Conflito,
+                crate::sessoes::agora(),
+            );
+        }
         if !bloqueado {
             self.manter_backup();
             self.manter_sessao(ctx);
@@ -219,6 +238,7 @@ impl eframe::App for DevHub {
                     egui::ScrollArea::vertical().show(ui, |ui| self.tela_recuperacao(ui));
                     return;
                 }
+                self.aviso_conflito(ui);
                 egui::ScrollArea::vertical().show(ui, |ui| match self.pagina {
                     Pagina::Dashboard => self.dashboard(ui),
                     Pagina::Projetos => self.projetos(ui),

@@ -19,14 +19,16 @@ pub enum Tipo {
     Automatico,
     AntesRestauracao,
     AntesImportacao,
+    Conflito,
 }
 
 impl Tipo {
-    const TODOS: [Self; 4] = [
+    const TODOS: [Self; 5] = [
         Self::Manual,
         Self::Automatico,
         Self::AntesRestauracao,
         Self::AntesImportacao,
+        Self::Conflito,
     ];
 
     fn prefixo(&self) -> &'static str {
@@ -35,6 +37,7 @@ impl Tipo {
             Self::Automatico => "auto",
             Self::AntesRestauracao => "antes_restauracao",
             Self::AntesImportacao => "antes_importacao",
+            Self::Conflito => "conflito",
         }
     }
 
@@ -44,6 +47,7 @@ impl Tipo {
             Self::Automatico => "Automático",
             Self::AntesRestauracao => "Antes de restaurar",
             Self::AntesImportacao => "Antes de importar",
+            Self::Conflito => "Conflito de gravação",
         }
     }
 
@@ -75,12 +79,10 @@ fn carimbo(agora: i64) -> String {
         .unwrap_or_else(|| agora.to_string())
 }
 
-/// Grava uma cópia dos dados na pasta de backups e devolve o caminho.
-pub fn criar(pasta_dados: &Path, dados: &Dados, tipo: Tipo, agora: i64) -> Result<PathBuf, String> {
+fn novo_caminho(pasta_dados: &Path, tipo: Tipo, agora: i64) -> Result<PathBuf, String> {
     let pasta = pasta_backups(pasta_dados);
     fs::create_dir_all(&pasta)
         .map_err(|e| format!("Não foi possível criar a pasta de backups: {}", e))?;
-
     let base = format!("{}_{}", tipo.prefixo(), carimbo(agora));
     let mut caminho = pasta.join(format!("{}.json", base));
     let mut n = 2;
@@ -88,7 +90,24 @@ pub fn criar(pasta_dados: &Path, dados: &Dados, tipo: Tipo, agora: i64) -> Resul
         caminho = pasta.join(format!("{}_{}.json", base, n));
         n += 1;
     }
+    Ok(caminho)
+}
 
+/// Copia um arquivo como está (mesmo inválido) para a pasta de backups.
+pub fn copiar_arquivo(
+    pasta_dados: &Path,
+    origem: &Path,
+    tipo: Tipo,
+    agora: i64,
+) -> Result<PathBuf, String> {
+    let destino = novo_caminho(pasta_dados, tipo, agora)?;
+    fs::copy(origem, &destino).map_err(|e| format!("Não foi possível copiar o arquivo: {}", e))?;
+    Ok(destino)
+}
+
+/// Grava uma cópia dos dados na pasta de backups e devolve o caminho.
+pub fn criar(pasta_dados: &Path, dados: &Dados, tipo: Tipo, agora: i64) -> Result<PathBuf, String> {
+    let caminho = novo_caminho(pasta_dados, tipo, agora)?;
     let json = serde_json::to_string_pretty(dados).map_err(|e| e.to_string())?;
     gravar_atomico(&caminho, json.as_bytes())
         .map_err(|e| format!("Não foi possível gravar o backup: {}", e))?;
@@ -320,6 +339,24 @@ mod testes {
         .unwrap();
         assert!(ler(&repetido).unwrap_err().contains("repetidos"));
         assert!(ler(&p.join("nao_existe.json")).is_err());
+        fs::remove_dir_all(p).unwrap();
+    }
+
+    #[test]
+    fn copia_arquivo_sem_interpretar() {
+        let p = pasta("copiar");
+        let origem = p.join("qualquer.json");
+        fs::write(&origem, "conteudo bruto").unwrap();
+        let destino = copiar_arquivo(&p, &origem, Tipo::Conflito, 7).unwrap();
+        assert!(
+            destino
+                .file_name()
+                .unwrap()
+                .to_string_lossy()
+                .starts_with("conflito_")
+        );
+        assert_eq!(fs::read_to_string(destino).unwrap(), "conteudo bruto");
+        assert_eq!(listar(&p)[0].tipo, Tipo::Conflito);
         fs::remove_dir_all(p).unwrap();
     }
 
