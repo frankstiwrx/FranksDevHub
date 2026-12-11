@@ -150,15 +150,16 @@ pub fn validar_diretorio(diretorio: &str) -> Result<PathBuf, String> {
     Ok(caminho)
 }
 
+/// O CMD intermediário (que só executa o `start`) não mostra janela.
 #[cfg(windows)]
-fn novo_console(comando: &mut Command) {
+fn sem_janela(comando: &mut Command) {
     use std::os::windows::process::CommandExt;
-    const CREATE_NEW_CONSOLE: u32 = 0x0000_0010;
-    comando.creation_flags(CREATE_NEW_CONSOLE);
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    comando.creation_flags(CREATE_NO_WINDOW);
 }
 
 #[cfg(not(windows))]
-fn novo_console(_comando: &mut Command) {}
+fn sem_janela(_comando: &mut Command) {}
 
 /// Monta o comando sem executá-lo (permite testar a montagem).
 pub fn montar_comando(
@@ -167,38 +168,38 @@ pub fn montar_comando(
     diretorio: &Path,
     cmd: Option<&Path>,
 ) -> Result<Command, String> {
-    let mut comando = Command::new(executavel);
     match ferramenta {
         Ferramenta::Explorer | Ferramenta::VsCode => {
+            let mut comando = Command::new(executavel);
             comando.arg(diretorio);
+            Ok(comando)
         }
-        Ferramenta::Cmd => {
-            comando.current_dir(diretorio);
-            novo_console(&mut comando);
-        }
-        Ferramenta::PowerShell => {
-            comando.arg("-NoExit").current_dir(diretorio);
-            novo_console(&mut comando);
-        }
-        Ferramenta::ClaudeCode => {
-            let eh_script = executavel
-                .extension()
-                .is_some_and(|e| e.eq_ignore_ascii_case("cmd") || e.eq_ignore_ascii_case("bat"));
-            if eh_script {
-                // Instalação via npm: o script precisa do CMD.
-                let texto = executavel.to_string_lossy();
-                if !caminho_seguro_para_cmd(&texto) {
-                    return Err("O caminho do Claude Code contém caracteres não permitidos.".into());
-                }
-                let cmd = cmd.ok_or("CMD não encontrado para iniciar o Claude Code.")?;
-                comando = Command::new(cmd);
-                comando.arg("/K").arg(executavel);
+        Ferramenta::Cmd | Ferramenta::PowerShell | Ferramenta::ClaudeCode => {
+            // Programas de terminal precisam de uma janela de console própria.
+            // O `start` do CMD cria essa janela sem herdar a entrada e a saída
+            // do FranksDevHub (o que faria o terminal fechar na hora). A linha
+            // de comando é fixa: o diretório vai como diretório de trabalho e
+            // nunca aparece no texto interpretado pelo CMD.
+            let texto = executavel.to_string_lossy();
+            if !caminho_seguro_para_cmd(&texto) {
+                return Err(format!(
+                    "O caminho de {} contém caracteres não permitidos.",
+                    ferramenta.texto()
+                ));
             }
-            comando.current_dir(diretorio);
-            novo_console(&mut comando);
+            let cmd = cmd.ok_or("Prompt de comando (cmd.exe) não encontrado.")?;
+            let mut comando = Command::new(cmd);
+            comando
+                .args(["/C", "start", ""])
+                .arg(executavel)
+                .current_dir(diretorio);
+            if ferramenta == Ferramenta::PowerShell {
+                comando.arg("-NoExit");
+            }
+            sem_janela(&mut comando);
+            Ok(comando)
         }
     }
-    Ok(comando)
 }
 
 /// Abre a ferramenta no diretório do projeto.
@@ -320,39 +321,37 @@ mod testes {
         let args: Vec<_> = c.get_args().collect();
         assert_eq!(args, [dir.as_os_str()]);
 
-        let c = montar_comando(Ferramenta::PowerShell, Path::new("pwsh.exe"), &dir, None).unwrap();
-        assert_eq!(c.get_args().collect::<Vec<_>>(), ["-NoExit"]);
+        let cmd = Some(Path::new("cmd.exe"));
+        let args = |c: &Command| {
+            c.get_args()
+                .map(|a| a.to_string_lossy().into_owned())
+                .collect::<Vec<_>>()
+        };
+
+        let c = montar_comando(Ferramenta::PowerShell, Path::new("pwsh.exe"), &dir, cmd).unwrap();
+        assert_eq!(c.get_program(), "cmd.exe");
+        assert_eq!(args(&c), ["/C", "start", "", "pwsh.exe", "-NoExit"]);
         assert_eq!(c.get_current_dir(), Some(dir.as_path()));
 
-        let c = montar_comando(Ferramenta::Cmd, Path::new("cmd.exe"), &dir, None).unwrap();
-        assert_eq!(c.get_args().count(), 0);
+        let c = montar_comando(Ferramenta::Cmd, Path::new("C:\\W\\cmd.exe"), &dir, cmd).unwrap();
+        assert_eq!(args(&c), ["/C", "start", "", "C:\\W\\cmd.exe"]);
 
-        let c = montar_comando(
-            Ferramenta::ClaudeCode,
-            Path::new("C:\\npm\\claude.cmd"),
-            &dir,
-            Some(Path::new("cmd.exe")),
-        )
-        .unwrap();
-        assert_eq!(c.get_program(), "cmd.exe");
-        assert_eq!(
-            c.get_args().collect::<Vec<_>>(),
-            ["/K", "C:\\npm\\claude.cmd"]
-        );
+        for exe in ["C:\\npm\\claude.cmd", "C:\\bin\\claude.exe"] {
+            let c = montar_comando(Ferramenta::ClaudeCode, Path::new(exe), &dir, cmd).unwrap();
+            assert_eq!(args(&c), ["/C", "start", "", exe]);
+            // O diretório nunca entra no texto interpretado pelo CMD.
+            assert!(!args(&c).iter().any(|a| a.contains(&*dir.to_string_lossy())));
+        }
 
         assert!(
             montar_comando(
                 Ferramenta::ClaudeCode,
                 Path::new("C:\\a&b\\claude.cmd"),
                 &dir,
-                Some(Path::new("cmd.exe")),
+                cmd
             )
             .is_err()
         );
-
-        let c =
-            montar_comando(Ferramenta::ClaudeCode, Path::new("claude.exe"), &dir, None).unwrap();
-        assert_eq!(c.get_program(), "claude.exe");
-        assert_eq!(c.get_args().count(), 0);
+        assert!(montar_comando(Ferramenta::Cmd, Path::new("cmd.exe"), &dir, None).is_err());
     }
 }
