@@ -17,7 +17,12 @@ pub(super) struct Caderno {
     editor: Option<Editor>,
     excluir: bool,
     focar_titulo: bool,
+    /// Quantidade de anotações exibidas na lista.
+    limite: usize,
 }
+
+/// Anotações exibidas por vez na lista.
+const PAGINA_LISTA: usize = 100;
 
 struct Editor {
     id: u32,
@@ -197,6 +202,11 @@ impl DevHub {
                     self.editor_anotacao(ui, &mut acao);
                 });
             });
+        } else if self.caderno.editor.is_some() {
+            // Janela estreita: a anotação aberta vem antes da lista.
+            self.editor_anotacao(ui, &mut acao);
+            ui.add_space(8.0);
+            self.lista_anotacoes(ui, &mut acao);
         } else {
             self.lista_anotacoes(ui, &mut acao);
             ui.add_space(8.0);
@@ -221,7 +231,7 @@ impl DevHub {
             escolher_categoria(ui, "filtro_anotacao_categoria", &mut filtro.categoria, true);
             ui.add(
                 egui::TextEdit::singleline(&mut filtro.busca)
-                    .hint_text("Pesquisar título e conteúdo...")
+                    .hint_text(texto_dica("Pesquisar título e conteúdo..."))
                     .desired_width(220.0),
             );
             if botao_primario(ui, "+ Nova anotação").clicked() {
@@ -255,7 +265,10 @@ impl DevHub {
             return;
         }
 
-        for a in lista {
+        let total = lista.len();
+        let limite = self.caderno.limite.max(PAGINA_LISTA);
+
+        for a in lista.into_iter().take(limite) {
             let selecionada = aberta == Some(a.id);
             let resposta = egui::Frame::new()
                 .fill(if selecionada { HOVER } else { CARTAO })
@@ -308,6 +321,13 @@ impl DevHub {
             }
             ui.add_space(2.0);
         }
+
+        if total > limite {
+            ui.weak(format!("Mostrando {} de {}.", limite, total));
+            if ui.button("Mostrar mais").clicked() {
+                self.caderno.limite = limite + PAGINA_LISTA;
+            }
+        }
     }
 
     fn editor_anotacao(&mut self, ui: &mut egui::Ui, acao: &mut Option<Acao>) {
@@ -333,7 +353,7 @@ impl DevHub {
 
             let titulo = ui.add(
                 egui::TextEdit::singleline(&mut editor.edicao.titulo)
-                    .hint_text("Título")
+                    .hint_text(texto_dica("Título"))
                     .font(egui::FontId::proportional(22.0))
                     .frame(false)
                     .desired_width(f32::INFINITY),
@@ -422,7 +442,7 @@ impl DevHub {
             mudou |= ui
                 .add(
                     egui::TextEdit::multiline(&mut editor.edicao.conteudo)
-                        .hint_text("Escreva livremente...")
+                        .hint_text(texto_dica("Escreva livremente..."))
                         .desired_rows(18)
                         .desired_width(f32::INFINITY),
                 )

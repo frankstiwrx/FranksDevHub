@@ -5,12 +5,25 @@ use crate::armazenamento;
 use crate::contexto::{self, Formato, Modelo, Opcoes};
 use crate::sessoes::agora;
 
+use std::time::{Duration, Instant};
+
 #[derive(Default)]
 pub(super) struct Exportador {
     projeto: Option<u32>,
     modelo: Modelo,
     formato: Formato,
     opcoes: Opcoes,
+    cache: Option<Previa>,
+}
+
+/// Contexto já gerado. É refeito quando as opções mudam ou a cada segundo,
+/// e não a cada quadro desenhado.
+struct Previa {
+    chave: String,
+    quando: Instant,
+    texto: String,
+    secoes: usize,
+    omitidas: usize,
 }
 
 impl DevHub {
@@ -50,7 +63,13 @@ impl DevHub {
 
         cartao(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.horizontal_wrapped(|ui| {
+            // Em janelas estreitas, os seletores ficam um abaixo do outro.
+            let disposicao = if ui.available_width() < 700.0 {
+                egui::Layout::top_down(egui::Align::LEFT)
+            } else {
+                egui::Layout::left_to_right(egui::Align::TOP)
+            };
+            ui.with_layout(disposicao, |ui| {
                 ui.vertical(|ui| {
                     rotulo_secao(ui, "PROJETO");
                     egui::ComboBox::from_id_salt("contexto_projeto")
@@ -124,16 +143,38 @@ impl DevHub {
         });
 
         let instante = agora();
-        let Some(gerado) = contexto::montar(
-            &self.dados,
-            projeto_id,
-            &estado.opcoes,
-            estado.modelo,
-            instante,
-        ) else {
+        let chave = format!(
+            "{}|{:?}|{:?}|{:?}",
+            projeto_id, estado.modelo, estado.formato, estado.opcoes
+        );
+        let atualizada = estado
+            .cache
+            .as_ref()
+            .is_some_and(|c| c.chave == chave && c.quando.elapsed() < Duration::from_secs(1));
+        if !atualizada {
+            let Some(gerado) = contexto::montar(
+                &self.dados,
+                projeto_id,
+                &estado.opcoes,
+                estado.modelo,
+                instante,
+            ) else {
+                return;
+            };
+            estado.cache = Some(Previa {
+                chave,
+                quando: Instant::now(),
+                texto: contexto::renderizar(&gerado, estado.formato),
+                secoes: gerado.secoes.len(),
+                omitidas: gerado.linhas_omitidas,
+            });
+        }
+        let Some(previa) = estado.cache.as_ref() else {
             return;
         };
-        let texto = contexto::renderizar(&gerado, estado.formato);
+        let texto = previa.texto.clone();
+        let total_secoes = previa.secoes;
+        let omitidas = previa.omitidas;
         let formato = estado.formato;
         let modelo = estado.modelo;
 
@@ -148,7 +189,7 @@ impl DevHub {
                 rotulo_secao(ui, "PRÉ-VISUALIZAÇÃO");
                 ui.weak(format!(
                     "{} seção(ões) · {} caracteres",
-                    gerado.secoes.len(),
+                    total_secoes,
                     texto.chars().count()
                 ));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -157,12 +198,12 @@ impl DevHub {
                 });
             });
 
-            if gerado.linhas_omitidas > 0 {
+            if omitidas > 0 {
                 ui.colored_label(
                     DESTAQUE,
                     format!(
                         "{} linha(s) com possível credencial foram omitidas do contexto.",
-                        gerado.linhas_omitidas
+                        omitidas
                     ),
                 );
             }

@@ -21,7 +21,13 @@ pub(super) struct Diario {
     rascunho_alterado: bool,
     ultimo_salvamento: i64,
     rolar_formulario: bool,
+    /// Quantidade de sessões exibidas no histórico.
+    limite: usize,
 }
+
+/// Sessões exibidas por vez no histórico (desenhar milhares por quadro
+/// deixaria a interface lenta).
+const PAGINA_HISTORICO: usize = 50;
 
 struct Finalizacao {
     atualizar_atividade: bool,
@@ -112,7 +118,7 @@ fn campos(ui: &mut egui::Ui, lista: &mut [(&str, &str, &mut String)]) -> bool {
         mudou |= ui
             .add(
                 egui::TextEdit::multiline(*texto)
-                    .hint_text(*dica)
+                    .hint_text(texto_dica(dica))
                     .desired_rows(2)
                     .desired_width(f32::INFINITY),
             )
@@ -553,7 +559,7 @@ impl DevHub {
                         ui.label(egui::RichText::new(rotulo).color(SECUNDARIO));
                         ui.add(
                             egui::TextEdit::singleline(texto)
-                                .hint_text(dica)
+                                .hint_text(texto_dica(dica))
                                 .desired_width(110.0),
                         );
                     });
@@ -636,7 +642,7 @@ impl DevHub {
                 });
             ui.add(
                 egui::TextEdit::singleline(&mut filtro.busca)
-                    .hint_text("Pesquisar nas anotações...")
+                    .hint_text(texto_dica("Pesquisar nas anotações..."))
                     .desired_width(220.0),
             );
         });
@@ -710,7 +716,11 @@ impl DevHub {
         let mut confirmar = None;
         let mut cancelar = false;
 
-        for sessao in lista {
+        let total = lista.len();
+        let limite = self.diario.limite.max(PAGINA_HISTORICO);
+        let mut mostrar_mais = false;
+
+        for sessao in lista.into_iter().take(limite) {
             ui.push_id(("sessao", sessao.id), |ui| {
                 cartao(ui, |ui| {
                     ui.set_width(ui.available_width());
@@ -771,6 +781,16 @@ impl DevHub {
                 });
             });
             ui.add_space(4.0);
+        }
+
+        if total > limite {
+            ui.horizontal(|ui| {
+                ui.weak(format!("Mostrando {} de {} sessões.", limite, total));
+                mostrar_mais = ui.button("Mostrar mais").clicked();
+            });
+        }
+        if mostrar_mais {
+            self.diario.limite = limite + PAGINA_HISTORICO;
         }
 
         if let Some(id) = editar

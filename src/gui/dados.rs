@@ -31,6 +31,17 @@ const ESCALAS: [(f32, &str); 5] = [
     (1.5, "150%"),
 ];
 
+/// Área mínima (em pontos) para a qual as telas foram desenhadas.
+const AREA_MINIMA: egui::Vec2 = egui::vec2(850.0, 600.0);
+
+/// Escala aplicada de fato: a escolhida pelo usuário, reduzida apenas o
+/// necessário para que a janela ainda ofereça a área mínima das telas.
+/// `janela` é o tamanho da janela em pontos com escala 100%.
+pub(super) fn escala_efetiva(escolhida: f32, janela: egui::Vec2) -> f32 {
+    let maxima = (janela.x / AREA_MINIMA.x).min(janela.y / AREA_MINIMA.y);
+    escolhida.clamp(0.75, 2.0).min(maxima.max(1.0))
+}
+
 pub(super) fn pagina_inicial(chave: &str) -> Pagina {
     match chave {
         "projetos" => Pagina::Projetos,
@@ -50,6 +61,8 @@ pub(super) struct TelaDados {
     proxima_verificacao: i64,
     escala_aplicada: f32,
     rolar: bool,
+    /// Lista de backups lida do disco, renovada a cada poucos segundos.
+    backups: Option<(std::time::Instant, PathBuf, Vec<backup::InfoBackup>)>,
 }
 
 enum Pendente {
@@ -107,7 +120,10 @@ impl DevHub {
 
     /// Aplica a escala da interface quando ela muda.
     pub(super) fn aplicar_interface(&mut self, ctx: &egui::Context) {
-        let escala = self.configuracoes.interface.escala.clamp(0.75, 2.0);
+        let escala = escala_efetiva(
+            self.configuracoes.interface.escala,
+            ctx.screen_rect().size() * ctx.zoom_factor(),
+        );
         if (escala - self.tela_dados.escala_aplicada).abs() > 0.001 {
             ctx.set_zoom_factor(escala);
             self.tela_dados.escala_aplicada = escala;
@@ -156,7 +172,7 @@ impl DevHub {
     pub(super) fn secao_dados(&mut self, ui: &mut egui::Ui) {
         let mut acao = None;
         let pasta_atual = absoluto(armazenamento::pasta_dados());
-        let backups = backup::listar(&pasta_atual);
+        let backups = self.lista_backups(&pasta_atual);
 
         self.cartao_interface(ui);
         ui.add_space(12.0);
@@ -275,7 +291,7 @@ impl DevHub {
             ui.horizontal(|ui| {
                 ui.add(
                     egui::TextEdit::singleline(&mut self.tela_dados.caminho_importacao)
-                        .hint_text("Caminho do arquivo .json a importar")
+                        .hint_text(texto_dica("Caminho do arquivo .json a importar"))
                         .desired_width(ui.available_width() - 150.0),
                 );
                 let vazio = self.tela_dados.caminho_importacao.trim().is_empty();
@@ -384,6 +400,7 @@ impl DevHub {
                     }
                 }
             });
+            ui.weak("Em janelas pequenas, o tamanho é reduzido automaticamente para caber.");
             ui.horizontal(|ui| {
                 ui.label(egui::RichText::new("Página inicial").color(SECUNDARIO));
                 let atual = PAGINAS
@@ -412,8 +429,25 @@ impl DevHub {
         }
     }
 
+    fn lista_backups(&mut self, pasta: &std::path::Path) -> Vec<backup::InfoBackup> {
+        if let Some((quando, origem, lista)) = &self.tela_dados.backups
+            && origem == pasta
+            && quando.elapsed() < std::time::Duration::from_secs(3)
+        {
+            return lista.clone();
+        }
+        let lista = backup::listar(pasta);
+        self.tela_dados.backups = Some((
+            std::time::Instant::now(),
+            pasta.to_path_buf(),
+            lista.clone(),
+        ));
+        lista
+    }
+
     fn executar_acao_dados(&mut self, acao: Acao, pasta_atual: &std::path::Path) {
         self.tela_dados.erro = None;
+        self.tela_dados.backups = None;
         let instante = agora();
         match acao {
             Acao::Cancelar => self.tela_dados.confirmar = None,
@@ -572,5 +606,23 @@ impl DevHub {
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    #[test]
+    fn escala_se_ajusta_a_janela() {
+        // Janela grande: vale a escala escolhida.
+        assert_eq!(escala_efetiva(1.5, egui::vec2(1920.0, 1040.0)), 1.5);
+        // Janela mínima: volta para 100% para caber.
+        assert_eq!(escala_efetiva(1.5, egui::vec2(850.0, 600.0)), 1.0);
+        // Meio-termo: reduz só o necessário.
+        let e = escala_efetiva(1.5, egui::vec2(1100.0, 900.0));
+        assert!((e - 1100.0 / 850.0).abs() < 0.001);
+        // Escalas menores que 100% nunca são aumentadas.
+        assert_eq!(escala_efetiva(0.9, egui::vec2(850.0, 600.0)), 0.9);
     }
 }

@@ -24,6 +24,9 @@ mod configuracoes;
 #[path = "../contexto.rs"]
 mod contexto;
 
+#[path = "../desempenho.rs"]
+mod desempenho;
+
 #[path = "../ferramentas.rs"]
 mod ferramentas;
 
