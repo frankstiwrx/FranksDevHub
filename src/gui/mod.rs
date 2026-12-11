@@ -2,6 +2,7 @@ mod anotacoes;
 mod componentes;
 mod configuracoes;
 mod contexto;
+mod dados;
 mod dashboard;
 mod ferramentas;
 mod git;
@@ -53,6 +54,7 @@ pub struct DevHub {
     /// bloqueio, nada é gravado.
     bloqueio: Option<String>,
     recuperacao: recuperacao::Recuperacao,
+    tela_dados: dados::TelaDados,
 }
 
 pub fn configurar_tema(ctx: &egui::Context) {
@@ -95,6 +97,7 @@ impl DevHub {
             tela_config: configuracoes::TelaConfiguracoes::default(),
             bloqueio,
             recuperacao: recuperacao::Recuperacao::default(),
+            tela_dados: dados::TelaDados::default(),
         };
         hub.detectar_ferramentas();
 
@@ -109,6 +112,9 @@ impl DevHub {
             hub.pagina = Pagina::Recuperacao;
             return hub;
         }
+
+        hub.pagina = dados::pagina_inicial(&hub.configuracoes.interface.pagina_inicial);
+        hub.manter_backup();
 
         if recuperada {
             hub.salvar();
@@ -184,8 +190,10 @@ impl DevHub {
 
 impl eframe::App for DevHub {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        self.aplicar_interface(ctx);
         let bloqueado = self.bloqueio.is_some();
         if !bloqueado {
+            self.manter_backup();
             self.manter_sessao(ctx);
             self.manter_anotacoes(ctx);
             self.manter_git(ctx);

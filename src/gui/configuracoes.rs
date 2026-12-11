@@ -142,6 +142,9 @@ impl DevHub {
             );
         });
 
+        ui.add_space(12.0);
+        self.secao_dados(ui);
+
         if descartar {
             self.tela_config.erro = None;
             return;

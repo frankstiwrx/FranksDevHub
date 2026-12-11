@@ -110,7 +110,7 @@ enum Acao {
 impl DevHub {
     /// Grava o rascunho da anotação em edição. Sem `forcar`, só depois de
     /// uma pausa na digitação.
-    fn salvar_rascunho_anotacao(&mut self, forcar: bool) {
+    pub(super) fn salvar_rascunho_anotacao(&mut self, forcar: bool) {
         let Some(editor) = self.caderno.editor.as_mut() else {
             return;
         };
