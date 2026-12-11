@@ -202,7 +202,7 @@ impl DevHub {
                 cartao(ui, |ui| {
                     ui.set_width(ui.available_width());
                     ui.colored_label(ERRO, erro);
-                    if !diretorio.is_empty() {
+                    if !diretorio.is_empty() && !erro.contains(&diretorio) {
                         ui.weak(format!("Diretório: {}", diretorio));
                     }
                 });
