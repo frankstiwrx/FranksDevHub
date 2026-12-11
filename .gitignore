@@ -1,8 +1,18 @@
+# Compilação
 /target
-/projetos.backup.json
-/exportacoes
-/projetos.json.tmp
-/configuracoes.json
-/configuracoes.json.*
+
+# Distribuição gerada pelo script de empacotamento
+/dist
+
+# Dados pessoais do FranksDevHub (nunca versionar)
+projetos.json
+projetos.json.tmp
+projetos.json.corrompido-*
+projetos.backup.json
+configuracoes.json
+configuracoes.json.*
 /backups
-/projetos.json.corrompido-*
+/exportacoes
+
+# Arquivos temporários de gravação segura
+*.tmp
