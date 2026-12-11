@@ -3,6 +3,7 @@ use std::io;
 use crate::anotacoes;
 use crate::armazenamento;
 use crate::contexto::{self, Formato, Modelo, Opcoes};
+use crate::git;
 use crate::modelo::{Dados, Prioridade, Status};
 use crate::sessoes;
 
@@ -27,6 +28,7 @@ pub fn exibir_menu(quantidade: usize) {
     println!("[9] Diário de sessões");
     println!("[10] Caderno de anotações");
     println!("[11] Exportar contexto para IA");
+    println!("[12] Situação do Git");
     println!("[0] Sair");
 }
 
@@ -271,5 +273,44 @@ pub fn exportar_contexto(dados: &Dados) {
             "Atenção: {} linha(s) com possível credencial foram omitidas.",
             gerado.linhas_omitidas
         );
+    }
+}
+
+/// Mostra branch, alterações pendentes e commits recentes (somente leitura).
+pub fn exibir_git(dados: &Dados) {
+    let projetos: Vec<_> = dados
+        .projetos
+        .iter()
+        .filter(|p| !p.diretorio.trim().is_empty())
+        .collect();
+    if projetos.is_empty() {
+        println!("Nenhum projeto com diretório local informado.");
+        return;
+    }
+
+    println!("\n--- SITUAÇÃO DO GIT ---");
+    for p in projetos {
+        println!("\n{} ({})", p.nome, p.diretorio.trim());
+        match git::consultar(&p.diretorio, sessoes::agora()) {
+            Err(erro) => println!("   {}", erro),
+            Ok(info) => {
+                println!(
+                    "   Branch: {} | Alterações pendentes: {}",
+                    info.ramo.nome,
+                    info.alteracoes.len()
+                );
+                if let Some(c) = info.commits.first() {
+                    println!(
+                        "   Último commit: {} {} - {}",
+                        c.hash,
+                        sessoes::formatar_data(c.data),
+                        c.mensagem
+                    );
+                }
+                if let Some(url) = info.url_navegador() {
+                    println!("   Remoto: {}", url);
+                }
+            }
+        }
     }
 }

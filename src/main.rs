@@ -85,6 +85,10 @@ fn main() {
                 exportar_contexto(&dados);
                 false
             }
+            "12" => {
+                exibir_git(&dados);
+                false
+            }
 
             "0" => break,
             _ => {
