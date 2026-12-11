@@ -29,23 +29,26 @@ pub fn carregar_de(caminho: &Path) -> Result<Dados, Box<dyn Error>> {
     }
 }
 
-/// Grava em um arquivo temporário e só então substitui o original.
-pub fn salvar_em(caminho: &Path, dados: &Dados) -> Result<(), Box<dyn Error>> {
-    let json = serde_json::to_string_pretty(dados)?;
-
+/// Grava em um arquivo temporário e só então substitui o original, para que
+/// uma falha no meio da escrita nunca deixe o arquivo pela metade.
+pub fn gravar_atomico(caminho: &Path, conteudo: &[u8]) -> Result<(), Box<dyn Error>> {
     let mut temporario = caminho.as_os_str().to_owned();
     temporario.push(".tmp");
-    let temporario = Path::new(&temporario);
+    let temporario = PathBuf::from(temporario);
 
     {
-        let mut arquivo = fs::File::create(temporario)?;
-        arquivo.write_all(json.as_bytes())?;
+        let mut arquivo = fs::File::create(&temporario)?;
+        arquivo.write_all(conteudo)?;
         arquivo.sync_all()?;
     }
 
-    fs::rename(temporario, caminho)?;
-
+    fs::rename(&temporario, caminho)?;
     Ok(())
+}
+
+pub fn salvar_em(caminho: &Path, dados: &Dados) -> Result<(), Box<dyn Error>> {
+    let json = serde_json::to_string_pretty(dados)?;
+    gravar_atomico(caminho, json.as_bytes())
 }
 
 /// Grava um arquivo exportado na pasta `exportacoes` e devolve o caminho.
@@ -91,15 +94,7 @@ pub fn salvar_exportacao_em(
 ) -> Result<PathBuf, Box<dyn Error>> {
     fs::create_dir_all(pasta)?;
     let caminho = pasta.join(nome);
-    let mut temporario = caminho.as_os_str().to_owned();
-    temporario.push(".tmp");
-    let temporario = PathBuf::from(temporario);
-    {
-        let mut arquivo = fs::File::create(&temporario)?;
-        arquivo.write_all(conteudo.as_bytes())?;
-        arquivo.sync_all()?;
-    }
-    fs::rename(&temporario, &caminho)?;
+    gravar_atomico(&caminho, conteudo.as_bytes())?;
     Ok(std::path::absolute(&caminho).unwrap_or(caminho))
 }
 

@@ -1,6 +1,8 @@
 #[allow(dead_code)]
 mod anotacoes;
 mod armazenamento;
+#[allow(dead_code)]
+mod configuracoes;
 mod contexto;
 #[allow(dead_code)]
 mod git;
