@@ -19,6 +19,9 @@ mod sessoes;
 #[path = "../contexto.rs"]
 mod contexto;
 
+#[path = "../git.rs"]
+mod git;
+
 #[path = "../gui/mod.rs"]
 mod gui;
 

@@ -2,6 +2,8 @@
 mod anotacoes;
 mod armazenamento;
 mod contexto;
+#[allow(dead_code)]
+mod git;
 mod modelo;
 mod projetos;
 #[allow(dead_code)]
