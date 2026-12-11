@@ -201,6 +201,7 @@ pub fn remover_do_projeto(dados: &mut Dados, projeto_id: u32) {
 }
 
 /// Remove sessões e anotações cujo projeto não existe mais.
+#[allow(dead_code)] // usada pelo terminal
 pub fn remover_orfas(dados: &mut Dados) {
     let ids: Vec<u32> = dados.projetos.iter().map(|p| p.id).collect();
     dados.sessoes.retain(|s| ids.contains(&s.projeto_id));
