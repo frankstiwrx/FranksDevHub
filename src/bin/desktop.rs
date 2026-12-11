@@ -22,6 +22,9 @@ mod configuracoes;
 #[path = "../contexto.rs"]
 mod contexto;
 
+#[path = "../ferramentas.rs"]
+mod ferramentas;
+
 #[path = "../git.rs"]
 mod git;
 

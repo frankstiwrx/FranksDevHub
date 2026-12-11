@@ -5,6 +5,8 @@ mod armazenamento;
 mod configuracoes;
 mod contexto;
 #[allow(dead_code)]
+mod ferramentas;
+#[allow(dead_code)]
 mod git;
 mod modelo;
 mod projetos;
