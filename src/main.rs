@@ -3,6 +3,8 @@ mod anotacoes;
 #[allow(dead_code)]
 mod armazenamento;
 #[allow(dead_code)]
+mod backup;
+#[allow(dead_code)]
 mod configuracoes;
 mod contexto;
 #[allow(dead_code)]

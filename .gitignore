@@ -4,3 +4,5 @@
 /projetos.json.tmp
 /configuracoes.json
 /configuracoes.json.*
+/backups
+/projetos.json.corrompido-*
