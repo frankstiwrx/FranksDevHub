@@ -19,8 +19,6 @@ pub enum TipoAlteracao {
     Modificado,
     Adicionado,
     Removido,
-    Novo,
-    Conflito,
 }
 
 impl TipoAlteracao {
@@ -29,8 +27,6 @@ impl TipoAlteracao {
             Self::Modificado => "Modificado",
             Self::Adicionado => "Adicionado",
             Self::Removido => "Removido",
-            Self::Novo => "Novo",
-            Self::Conflito => "Conflito",
         }
     }
 }

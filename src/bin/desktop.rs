@@ -31,10 +31,13 @@ mod desempenho;
 #[path = "../ferramentas.rs"]
 mod ferramentas;
 
+// Git por linha de comando: na interface completa, só `url_navegador` é
+// usado; o restante atende o terminal da edição completa.
+#[cfg(feature = "completa")]
+#[allow(dead_code)]
 #[path = "../git.rs"]
 mod git;
 
-#[allow(dead_code)] // usado pela tela Git (próxima etapa)
 #[path = "../git_local/mod.rs"]
 mod git_local;
 

@@ -130,7 +130,7 @@ impl DevHub {
             self.pagina = Pagina::Contexto;
         }
 
-        if item_menu(ui, "Git e GitHub", self.pagina == Pagina::Git) {
+        if item_menu(ui, "Git local", self.pagina == Pagina::Git) {
             self.pagina = Pagina::Git;
         }
 

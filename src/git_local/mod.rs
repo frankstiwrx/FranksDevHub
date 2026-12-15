@@ -156,6 +156,8 @@ pub struct InfoLocal {
     pub operacao: Option<String>,
     /// Data da última atividade: último commit ou arquivo alterado mais recente.
     pub ultima_atividade: Option<i64>,
+    /// Endereço do remoto `origin`, sem usuário e senha.
+    pub remoto: Option<String>,
     pub atualizado_em: i64,
 }
 
@@ -438,6 +440,27 @@ impl Repositorio {
         Ok(h)
     }
 
+    /// Endereço do remoto `origin` lido do `config` (somente texto; nenhuma
+    /// conexão é feita). Usuário e senha embutidos são removidos.
+    pub fn remoto(&self) -> Option<String> {
+        let config = ler_texto(&self.comum.join("config"))?;
+        let mut na_secao = false;
+        for linha in config.lines() {
+            let linha = linha.trim();
+            if linha.starts_with('[') {
+                let secao: String = linha.chars().filter(|c| !c.is_whitespace()).collect();
+                na_secao = secao.eq_ignore_ascii_case("[remote\"origin\"]");
+            } else if na_secao
+                && let Some((k, v)) = linha.split_once('=')
+                && k.trim().eq_ignore_ascii_case("url")
+            {
+                let url = crate::seguranca::remover_credenciais_url(v.trim()).0;
+                return (!url.is_empty()).then_some(url);
+            }
+        }
+        None
+    }
+
     /// Operação em andamento indicada pelos arquivos de controle do Git.
     pub fn operacao(&self) -> Option<String> {
         let g = &self.git_dir;
@@ -560,6 +583,7 @@ pub fn consultar(diretorio: &str, agora: i64) -> Result<InfoLocal, ErroGit> {
         historico,
         alteracoes,
         operacao: repo.operacao(),
+        remoto: repo.remoto(),
         ultima_atividade,
         atualizado_em: agora,
     })

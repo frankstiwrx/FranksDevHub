@@ -125,6 +125,20 @@ fn objetos_soltos_e_historico() {
     assert!(info.historico.contagens_completas);
     assert!(info.alteracoes.as_ref().unwrap().limpo());
     assert!(info.operacao.is_none());
+    assert!(info.remoto.is_none());
+
+    r.git(&[
+        "remote",
+        "add",
+        "origin",
+        "https://usuario:segredo@exemplo.invalid/eu/projeto.git",
+    ]);
+    let info = r.consultar().unwrap();
+    assert_eq!(
+        info.remoto.as_deref(),
+        Some("https://exemplo.invalid/eu/projeto.git"),
+        "credenciais removidas"
+    );
 }
 
 #[test]

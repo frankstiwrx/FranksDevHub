@@ -3,6 +3,7 @@ use std::io;
 use crate::anotacoes;
 use crate::armazenamento;
 use crate::contexto::{self, Formato, Modelo, Opcoes};
+#[cfg(feature = "completa")]
 use crate::git;
 use crate::modelo::{Dados, Prioridade, Status};
 use crate::sessoes;
@@ -277,6 +278,8 @@ pub fn exportar_contexto(dados: &Dados) {
 }
 
 /// Mostra branch, alterações pendentes e commits recentes (somente leitura).
+/// Edição completa: consulta pelo programa `git`.
+#[cfg(feature = "completa")]
 pub fn exibir_git(dados: &Dados) {
     let projetos: Vec<_> = dados
         .projetos
@@ -309,6 +312,54 @@ pub fn exibir_git(dados: &Dados) {
                 }
                 if let Some(url) = info.url_navegador() {
                     println!("   Remoto: {}", url);
+                }
+            }
+        }
+    }
+}
+
+/// Edição Core: consulta pelo leitor Git local (sem programas externos).
+#[cfg(not(feature = "completa"))]
+pub fn exibir_git(dados: &Dados) {
+    let projetos: Vec<_> = dados
+        .projetos
+        .iter()
+        .filter(|p| !p.diretorio.trim().is_empty())
+        .collect();
+    if projetos.is_empty() {
+        println!("Nenhum projeto com diretório local informado.");
+        return;
+    }
+
+    println!("\n--- SITUAÇÃO DO GIT (leitura local) ---");
+    for p in projetos {
+        println!("\n{} ({})", p.nome, p.diretorio.trim());
+        match crate::git_local::consultar(&p.diretorio, sessoes::agora()) {
+            Err(erro) => println!("   {}", erro),
+            Ok(info) => {
+                let alteracoes = match &info.alteracoes {
+                    Ok(a) => a.total().to_string(),
+                    Err(e) => format!("indisponíveis ({})", e),
+                };
+                println!(
+                    "   Branch: {} | Alterações pendentes: {}",
+                    info.cabeca.texto(),
+                    alteracoes
+                );
+                if let Some(c) = info.ultimo_commit() {
+                    println!(
+                        "   Último commit: {} {} - {}",
+                        c.oid.curto(),
+                        sessoes::formatar_data(c.data),
+                        c.mensagem
+                    );
+                }
+                let h = &info.historico;
+                if h.contagens_completas {
+                    println!(
+                        "   Commits: hoje {} | 7 dias {} | 30 dias {}",
+                        h.hoje, h.semana, h.mes
+                    );
                 }
             }
         }

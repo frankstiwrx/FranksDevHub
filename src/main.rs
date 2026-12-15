@@ -10,6 +10,7 @@ mod contexto;
 #[cfg(feature = "completa")]
 #[allow(dead_code)]
 mod ferramentas;
+#[cfg(feature = "completa")]
 #[allow(dead_code)]
 mod git;
 #[allow(dead_code)]

@@ -15,7 +15,7 @@ impl DevHub {
         let url = self
             .git
             .info(projeto_id)
-            .and_then(|i| i.url_navegador())
+            .and_then(|i| i.remoto.as_deref().and_then(git::url_navegador))
             .or_else(|| git::url_navegador(&projeto.repositorio));
 
         let mut abrir = None;
