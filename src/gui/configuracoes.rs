@@ -1,17 +1,27 @@
+//! Tela de configurações. A seção de ferramentas externas existe somente na
+//! edição completa (feature `completa`).
+
+#[cfg(feature = "completa")]
 use std::path::Path;
 
 use eframe::egui;
 
-use super::{DevHub, componentes::*, tema::*};
+#[cfg(feature = "completa")]
+use super::tema::*;
+use super::{DevHub, componentes::*};
+#[cfg(feature = "completa")]
 use crate::configuracoes::{self, CaminhosFerramentas};
+#[cfg(feature = "completa")]
 use crate::ferramentas::Ferramenta;
 
+#[cfg(feature = "completa")]
 #[derive(Default)]
 pub(super) struct TelaConfiguracoes {
     rascunho: Option<CaminhosFerramentas>,
     erro: Option<String>,
 }
 
+#[cfg(feature = "completa")]
 fn status(ui: &mut egui::Ui, caminho: Option<String>) {
     match caminho {
         Some(c) => ui.label(
@@ -23,6 +33,7 @@ fn status(ui: &mut egui::Ui, caminho: Option<String>) {
     };
 }
 
+#[cfg(feature = "completa")]
 fn validar(nome: &str, caminho: &str) -> Result<(), String> {
     let caminho = caminho.trim().trim_matches('"');
     if caminho.is_empty() || Path::new(caminho).is_file() {
@@ -39,6 +50,29 @@ impl DevHub {
     pub(super) fn configuracoes(&mut self, ui: &mut egui::Ui) {
         titulo_pagina(ui, "Configurações", "Preferências do FranksDevHub.");
 
+        #[cfg(feature = "completa")]
+        self.cartao_ferramentas(ui);
+
+        #[cfg(not(feature = "completa"))]
+        cartao(ui, |ui| {
+            ui.set_width(ui.available_width());
+            rotulo_secao(ui, "EDIÇÃO CORE");
+            ui.label(
+                "Esta edição funciona somente com arquivos locais: não abre programas \
+                 externos, navegadores nem terminais, e não usa a rede.",
+            );
+            ui.weak(
+                "Os atalhos para VS Code, terminais, Claude Code e navegador fazem parte \
+                 da edição completa.",
+            );
+        });
+
+        ui.add_space(12.0);
+        self.secao_dados(ui);
+    }
+
+    #[cfg(feature = "completa")]
+    fn cartao_ferramentas(&mut self, ui: &mut egui::Ui) {
         let mut rascunho = self
             .tela_config
             .rascunho
@@ -143,7 +177,6 @@ impl DevHub {
         });
 
         ui.add_space(12.0);
-        self.secao_dados(ui);
 
         if descartar {
             self.tela_config.erro = None;

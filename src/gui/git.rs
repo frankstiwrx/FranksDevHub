@@ -6,6 +6,7 @@ use eframe::egui;
 use super::{DevHub, componentes::*, tema::*};
 use crate::git::{self, Consulta, InfoRepositorio};
 use crate::sessoes::{agora, formatar_data, formatar_hora};
+#[cfg(feature = "completa")]
 use crate::sistema;
 
 const LIMITE_ALTERACOES: usize = 40;
@@ -153,10 +154,12 @@ impl DevHub {
         };
         let nome = projeto.nome.clone();
         let diretorio = projeto.diretorio.trim().to_owned();
+        #[cfg(feature = "completa")]
         let repositorio = projeto.repositorio.trim().to_owned();
 
         let mut atualizar = false;
         let mut atualizar_todos = false;
+        #[cfg(feature = "completa")]
         let mut abrir = None;
         let carregando = self.git.carregando.contains(&projeto_id);
 
@@ -179,6 +182,7 @@ impl DevHub {
             }
         });
 
+        #[cfg(feature = "completa")]
         self.barra_ferramentas(ui, projeto_id);
         ui.add_space(8.0);
 
@@ -209,6 +213,7 @@ impl DevHub {
                 });
             }
             Some(Ok(info)) => {
+                #[cfg(feature = "completa")]
                 let url = info
                     .url_navegador()
                     .or_else(|| git::url_navegador(&repositorio));
@@ -216,7 +221,9 @@ impl DevHub {
                     ui.set_width(ui.available_width());
                     ui.horizontal(|ui| {
                         rotulo_secao(ui, "REPOSITÓRIO");
+                        #[cfg(feature = "completa")]
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            #[cfg(feature = "completa")]
                             if let Some(url) = &url
                                 && ui.button("Abrir no navegador").clicked()
                             {
@@ -328,6 +335,7 @@ impl DevHub {
         if atualizar_todos {
             self.atualizar_git_todos(&ctx);
         }
+        #[cfg(feature = "completa")]
         if let Some(url) = abrir {
             self.mensagem = match sistema::abrir_url(&url) {
                 Ok(()) => format!("Abrindo {}", url),

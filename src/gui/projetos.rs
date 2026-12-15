@@ -63,6 +63,7 @@ impl DevHub {
         ui.add_space(15.0);
         ui.separator();
 
+        #[cfg(feature = "completa")]
         if let Some(id) = self.selecionado {
             self.barra_ferramentas(ui, id);
             ui.add_space(8.0);

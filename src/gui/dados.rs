@@ -6,6 +6,7 @@ use super::{DevHub, Pagina, componentes::*, tema::*};
 use crate::armazenamento;
 use crate::backup::{self, Tipo};
 use crate::configuracoes::{self, Configuracoes};
+#[cfg(feature = "completa")]
 use crate::ferramentas::{self, Ferramenta};
 use crate::modelo::Dados;
 use crate::sessoes::{agora, formatar_data, formatar_hora};
@@ -83,6 +84,7 @@ enum Pendente {
 
 enum Acao {
     FazerBackup,
+    #[cfg(feature = "completa")]
     AbrirBackups,
     PedirRestauracao(PathBuf),
     VerificarImportacao,
@@ -239,6 +241,7 @@ impl DevHub {
                 if botao_primario(ui, "Fazer backup agora").clicked() {
                     acao = Some(Acao::FazerBackup);
                 }
+                #[cfg(feature = "completa")]
                 if ui.button("Abrir pasta de backups").clicked() {
                     acao = Some(Acao::AbrirBackups);
                 }
@@ -458,6 +461,7 @@ impl DevHub {
                     Err(e) => self.tela_dados.erro = Some(e),
                 }
             }
+            #[cfg(feature = "completa")]
             Acao::AbrirBackups => {
                 let pasta = backup::pasta_backups(pasta_atual);
                 if let Err(e) = std::fs::create_dir_all(&pasta) {

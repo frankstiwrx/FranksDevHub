@@ -7,6 +7,7 @@ mod backup;
 #[allow(dead_code)]
 mod configuracoes;
 mod contexto;
+#[cfg(feature = "completa")]
 #[allow(dead_code)]
 mod ferramentas;
 #[allow(dead_code)]
@@ -17,6 +18,7 @@ mod projetos;
 mod seguranca;
 #[allow(dead_code)]
 mod sessoes;
+#[cfg(feature = "completa")]
 #[allow(dead_code)]
 mod sistema;
 mod tarefas;

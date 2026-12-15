@@ -27,12 +27,14 @@ mod contexto;
 #[path = "../desempenho.rs"]
 mod desempenho;
 
+#[cfg(feature = "completa")]
 #[path = "../ferramentas.rs"]
 mod ferramentas;
 
 #[path = "../git.rs"]
 mod git;
 
+#[cfg(feature = "completa")]
 #[path = "../sistema.rs"]
 mod sistema;
 

@@ -65,6 +65,7 @@ pub struct InfoRepositorio {
 
 impl InfoRepositorio {
     /// Endereço do repositório para abrir no navegador.
+    #[cfg_attr(not(feature = "completa"), allow(dead_code))] // usada pela edição completa
     pub fn url_navegador(&self) -> Option<String> {
         self.remoto.as_deref().and_then(url_navegador)
     }
@@ -227,6 +228,7 @@ pub fn interpretar_log(saida: &str) -> Vec<Commit> {
 }
 
 /// Converte um endereço remoto (HTTPS ou SSH) em endereço web.
+#[cfg_attr(not(feature = "completa"), allow(dead_code))] // usada pela edição completa
 pub fn url_navegador(remoto: &str) -> Option<String> {
     let remoto = remover_credenciais_url(remoto.trim()).0;
     let sem_git = |s: &str| s.trim_end_matches('/').trim_end_matches(".git").to_owned();

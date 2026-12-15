@@ -3,6 +3,13 @@ name = "franks-dev-hub"
 version = "0.14.0"
 edition = "2024"
 
+[features]
+# Edição Core (padrão): somente arquivos locais, sem programas externos.
+# Edição completa: `--features completa` inclui atalhos para VS Code,
+# terminais, Claude Code, navegador e o Git por linha de comando.
+default = []
+completa = []
+
 [dependencies]
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
 eframe = "0.31"

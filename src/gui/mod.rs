@@ -5,6 +5,7 @@ mod conflito;
 mod contexto;
 mod dados;
 mod dashboard;
+#[cfg(feature = "completa")]
 mod ferramentas;
 mod git;
 mod menu_lateral;
@@ -49,7 +50,9 @@ pub struct DevHub {
     exportador: contexto::Exportador,
     git: git::PainelGit,
     configuracoes: crate::configuracoes::Configuracoes,
+    #[cfg(feature = "completa")]
     ferramentas_disponiveis: Vec<(crate::ferramentas::Ferramenta, Option<std::path::PathBuf>)>,
+    #[cfg(feature = "completa")]
     tela_config: configuracoes::TelaConfiguracoes,
     /// Motivo pelo qual os dados não puderam ser abertos. Enquanto houver um
     /// bloqueio, nada é gravado.
@@ -97,13 +100,16 @@ impl DevHub {
             exportador: contexto::Exportador::default(),
             git: git::PainelGit::default(),
             configuracoes: leitura.configuracoes,
+            #[cfg(feature = "completa")]
             ferramentas_disponiveis: Vec::new(),
+            #[cfg(feature = "completa")]
             tela_config: configuracoes::TelaConfiguracoes::default(),
             bloqueio,
             recuperacao: recuperacao::Recuperacao::default(),
             tela_dados: dados::TelaDados::default(),
             conflito: false,
         };
+        #[cfg(feature = "completa")]
         hub.detectar_ferramentas();
 
         if let Some(copia) = leitura.corrompido_salvo_em {

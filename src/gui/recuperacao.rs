@@ -6,6 +6,7 @@ use super::{DevHub, Pagina, componentes::*, tema::*};
 use crate::armazenamento;
 use crate::backup;
 use crate::configuracoes;
+#[cfg(feature = "completa")]
 use crate::ferramentas::{self, Ferramenta};
 use crate::modelo::Dados;
 use crate::sessoes::{agora, formatar_data, formatar_hora};
@@ -29,6 +30,7 @@ enum Acao {
     ConfirmarInicioVazio,
     Cancelar,
     PastaPadrao,
+    #[cfg(feature = "completa")]
     AbrirPasta,
 }
 
@@ -94,6 +96,7 @@ impl DevHub {
             );
             ui.add_space(6.0);
             ui.horizontal_wrapped(|ui| {
+                #[cfg(feature = "completa")]
                 if !pasta_ausente && ui.button("Abrir pasta de dados").clicked() {
                     acao = Some(Acao::AbrirPasta);
                 }
@@ -258,6 +261,7 @@ impl DevHub {
                     Err(e) => self.bloqueio = Some(e.to_string()),
                 }
             }
+            #[cfg(feature = "completa")]
             Acao::AbrirPasta => {
                 let pasta = std::path::absolute(&pasta).unwrap_or(pasta);
                 if let Err(e) = ferramentas::abrir(
