@@ -654,13 +654,7 @@ impl DevHub {
 
         let largura = ((ui.available_width() - 36.0) / 4.0 - 36.0).max(100.0);
         ui.horizontal_wrapped(|ui| {
-            indicador_texto(
-                ui,
-                "Horas dedicadas",
-                &sessoes::formatar_duracao(est.total),
-                largura,
-            );
-            indicador(ui, "Sessões", est.sessoes, largura);
+            indicador_texto(ui, "Hoje", &sessoes::formatar_duracao(est.hoje), largura);
             indicador_texto(
                 ui,
                 "Últimos 7 dias",
@@ -669,11 +663,28 @@ impl DevHub {
             );
             indicador_texto(
                 ui,
-                "Média por sessão",
-                &sessoes::formatar_duracao(est.media),
+                "Últimos 30 dias",
+                &sessoes::formatar_duracao(est.ultimos_30_dias),
                 largura,
             );
+            indicador(ui, "Sessões", est.sessoes, largura);
         });
+        ui.weak(format!(
+            "Total registrado: {} · média por sessão: {}. As horas vêm somente das \
+             sessões registradas.",
+            sessoes::formatar_duracao(est.total),
+            sessoes::formatar_duracao(est.media)
+        ));
+
+        let por_dia = sessoes::horas_por_dia(&self.dados.sessoes, projeto, agora, 14);
+        if por_dia.iter().any(|v| *v > 0) {
+            ui.add_space(4.0);
+            cartao(ui, |ui| {
+                ui.set_width(ui.available_width());
+                rotulo_secao(ui, "HORAS POR DIA (ÚLTIMOS 14 DIAS)");
+                grafico_barras(ui, &por_dia.iter().map(|v| *v as f32).collect::<Vec<_>>());
+            });
+        }
 
         if projeto.is_some() {
             return;

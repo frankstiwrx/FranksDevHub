@@ -277,6 +277,8 @@ pub fn filtrar<'a>(sessoes: &'a [Sessao], filtro: &Filtro, agora: i64) -> Vec<&'
 pub struct Estatisticas {
     pub sessoes: usize,
     pub total: u64,
+    /// Desde o início do dia (horário local).
+    pub hoje: u64,
     pub ultimos_7_dias: u64,
     pub ultimos_30_dias: u64,
     pub media: u64,
@@ -290,6 +292,9 @@ pub fn estatisticas(sessoes: &[Sessao], projeto: Option<u32>, agora: i64) -> Est
     {
         est.sessoes += 1;
         est.total += s.duracao;
+        if s.inicio >= inicio_do_dia(agora) {
+            est.hoje += s.duracao;
+        }
         if Periodo::Ultimos7Dias.inclui(s.inicio, agora) {
             est.ultimos_7_dias += s.duracao;
         }
@@ -301,6 +306,37 @@ pub fn estatisticas(sessoes: &[Sessao], projeto: Option<u32>, agora: i64) -> Est
         est.media = est.total / est.sessoes as u64;
     }
     est
+}
+
+/// Início do dia (00:00, horário local) que contém o instante.
+pub fn inicio_do_dia(timestamp: i64) -> i64 {
+    local(timestamp)
+        .date_naive()
+        .and_hms_opt(0, 0, 0)
+        .and_then(|d| Local.from_local_datetime(&d).earliest())
+        .map(|d| d.timestamp())
+        .unwrap_or(timestamp - timestamp.rem_euclid(DIA))
+}
+
+/// Segundos trabalhados por dia (índice 0 = hoje), pelas sessões registradas.
+pub fn horas_por_dia(
+    sessoes: &[Sessao],
+    projeto: Option<u32>,
+    agora: i64,
+    dias: usize,
+) -> Vec<u64> {
+    let hoje = inicio_do_dia(agora);
+    let mut por_dia = vec![0u64; dias];
+    for s in sessoes
+        .iter()
+        .filter(|s| projeto.is_none_or(|p| s.projeto_id == p))
+    {
+        let dia = (hoje - inicio_do_dia(s.inicio)).div_euclid(DIA);
+        if (0..dias as i64).contains(&dia) {
+            por_dia[dia as usize] += s.duracao;
+        }
+    }
+    por_dia
 }
 
 /// Total de segundos por projeto, do maior para o menor.
@@ -639,6 +675,7 @@ mod testes {
             Estatisticas {
                 sessoes: 3,
                 total: 6_600,
+                hoje: 0,
                 ultimos_7_dias: 1_200,
                 ultimos_30_dias: 3_000,
                 media: 2_200,
@@ -647,6 +684,24 @@ mod testes {
         assert_eq!(estatisticas(&sessoes, Some(1), agora).total, 4_800);
         assert_eq!(estatisticas(&[], None, agora), Estatisticas::default());
         assert_eq!(horas_por_projeto(&sessoes), [(1, 4_800), (2, 1_800)]);
+    }
+
+    #[test]
+    fn horas_de_hoje_e_por_dia() {
+        let agora = Local::now().timestamp();
+        let hoje = inicio_do_dia(agora);
+        let sessoes = vec![
+            sessao(1, 1, hoje + 60, 1_800),
+            sessao(2, 2, hoje - DIA + 3_600, 600),
+            sessao(3, 1, hoje - 3 * DIA + 3_600, 900),
+            sessao(4, 1, hoje - 40 * DIA, 999),
+        ];
+        assert_eq!(estatisticas(&sessoes, None, agora).hoje, 1_800);
+        let dias = horas_por_dia(&sessoes, None, agora, 14);
+        assert_eq!(dias.len(), 14);
+        assert_eq!((dias[0], dias[1], dias[2], dias[3]), (1_800, 600, 0, 900));
+        assert_eq!(dias.iter().sum::<u64>(), 3_300, "fora da janela não conta");
+        assert_eq!(horas_por_dia(&sessoes, Some(2), agora, 14)[1], 600);
     }
 
     #[test]

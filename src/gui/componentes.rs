@@ -102,3 +102,32 @@ pub fn rotulo_secao(ui: &mut egui::Ui, texto: &str) {
             .color(SECUNDARIO),
     );
 }
+
+/// Gráfico de barras por dia. `valores[0]` é hoje; o mais antigo fica à esquerda.
+pub fn grafico_barras(ui: &mut egui::Ui, valores: &[f32]) {
+    let maior = valores
+        .iter()
+        .copied()
+        .fold(0.0_f32, f32::max)
+        .max(f32::EPSILON);
+    let largura = ui.available_width().max(100.0);
+    let altura = 70.0;
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(largura, altura), egui::Sense::hover());
+    let passo = rect.width() / valores.len().max(1) as f32;
+    for (i, valor) in valores.iter().rev().enumerate() {
+        let h = (valor / maior) * (altura - 6.0);
+        let x = rect.left() + i as f32 * passo;
+        let barra = egui::Rect::from_min_max(
+            egui::pos2(x + 1.0, rect.bottom() - h.max(2.0)),
+            egui::pos2(x + passo - 1.0, rect.bottom()),
+        );
+        let cor = if *valor > 0.0 { DESTAQUE } else { BORDA };
+        ui.painter().rect_filled(barra, 2, cor);
+    }
+    ui.horizontal(|ui| {
+        ui.weak(format!("há {} dias", valores.len().saturating_sub(1)));
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            ui.weak("hoje");
+        });
+    });
+}

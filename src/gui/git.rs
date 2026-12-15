@@ -123,32 +123,6 @@ fn cor_alteracao(a: &Alteracao) -> egui::Color32 {
     }
 }
 
-/// Barras de commits por dia (mais antigo à esquerda, hoje à direita).
-fn grafico_dias(ui: &mut egui::Ui, por_dia: &[usize]) {
-    let maior = por_dia.iter().copied().max().unwrap_or(0).max(1) as f32;
-    let largura = ui.available_width().max(100.0);
-    let altura = 70.0;
-    let (rect, _) = ui.allocate_exact_size(egui::vec2(largura, altura), egui::Sense::hover());
-    let n = por_dia.len().max(1) as f32;
-    let passo = rect.width() / n;
-    for (i, total) in por_dia.iter().rev().enumerate() {
-        let h = (*total as f32 / maior) * (altura - 6.0);
-        let x = rect.left() + i as f32 * passo;
-        let barra = egui::Rect::from_min_max(
-            egui::pos2(x + 1.0, rect.bottom() - h.max(2.0)),
-            egui::pos2(x + passo - 1.0, rect.bottom()),
-        );
-        let cor = if *total > 0 { DESTAQUE } else { BORDA };
-        ui.painter().rect_filled(barra, 2, cor);
-    }
-    ui.horizontal(|ui| {
-        ui.weak(format!("há {} dias", por_dia.len().saturating_sub(1)));
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            ui.weak("hoje");
-        });
-    });
-}
-
 impl DevHub {
     fn atualizar_git(&mut self, ctx: &egui::Context, projeto_id: u32) {
         let painel = &mut self.git;
@@ -386,7 +360,10 @@ impl DevHub {
                             indicador_texto(ui, "Total", &total, largura);
                         });
                         ui.add_space(4.0);
-                        grafico_dias(ui, &h.por_dia);
+                        grafico_barras(
+                            ui,
+                            &h.por_dia.iter().map(|v| *v as f32).collect::<Vec<_>>(),
+                        );
                     } else {
                         ui.colored_label(
                             DESTAQUE,
