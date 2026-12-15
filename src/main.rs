@@ -12,6 +12,8 @@ mod contexto;
 mod ferramentas;
 #[allow(dead_code)]
 mod git;
+#[allow(dead_code)]
+mod git_local;
 mod modelo;
 mod projetos;
 #[allow(dead_code)]

@@ -34,6 +34,10 @@ mod ferramentas;
 #[path = "../git.rs"]
 mod git;
 
+#[allow(dead_code)] // usado pela tela Git (próxima etapa)
+#[path = "../git_local/mod.rs"]
+mod git_local;
+
 #[cfg(feature = "completa")]
 #[path = "../sistema.rs"]
 mod sistema;
