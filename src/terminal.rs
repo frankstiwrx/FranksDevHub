@@ -11,7 +11,11 @@ use crate::sessoes;
 pub fn exibir_cabecalho() {
     println!("================================");
     println!("         FRANKS DEV HUB");
-    println!("             v{}", env!("CARGO_PKG_VERSION"));
+    println!(
+        "         {} v{}",
+        crate::modelo::EDICAO,
+        env!("CARGO_PKG_VERSION")
+    );
     println!("================================");
 }
 

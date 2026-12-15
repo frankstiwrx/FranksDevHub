@@ -60,6 +60,13 @@ impl Prioridade {
     }
 }
 
+/// Nome da edição compilada.
+pub const EDICAO: &str = if cfg!(feature = "completa") {
+    "Completa"
+} else {
+    "Core"
+};
+
 /// Versão do formato do arquivo de dados. Aumente ao mudar a estrutura de
 /// forma que versões antigas do aplicativo não consigam preservar.
 pub const VERSAO_DADOS: u32 = 1;

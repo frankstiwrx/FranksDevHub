@@ -79,7 +79,7 @@ fn main() -> eframe::Result<()> {
     };
 
     eframe::run_native(
-        "FranksDevHub",
+        &format!("FranksDevHub {}", modelo::EDICAO),
         opcoes,
         Box::new(move |cc| {
             gui::configurar_tema(&cc.egui_ctx);

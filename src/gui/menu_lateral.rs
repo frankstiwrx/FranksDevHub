@@ -35,9 +35,13 @@ impl DevHub {
                             .color(SECUNDARIO),
                     );
                     ui.label(
-                        egui::RichText::new(concat!("FranksDevHub v", env!("CARGO_PKG_VERSION")))
-                            .size(12.0)
-                            .color(DESTAQUE),
+                        egui::RichText::new(format!(
+                            "FranksDevHub {} v{}",
+                            crate::modelo::EDICAO,
+                            env!("CARGO_PKG_VERSION")
+                        ))
+                        .size(12.0)
+                        .color(DESTAQUE),
                     );
                     ui.add_space(4.0);
                     ui.with_layout(egui::Layout::top_down(egui::Align::LEFT), |ui| {

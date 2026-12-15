@@ -51,7 +51,7 @@ completo aos formatos do Git (packs, deltas, versões do índice).
   está configurado no seu Git global).
 - Exige Rust 1.95 ou superior (atendido).
 
-### Opção B — leitor próprio somente leitura (recomendada)
+### Opção B — leitor próprio somente leitura (**escolhida e implementada**)
 Um módulo `git_local.rs` que lê diretamente os arquivos da pasta `.git`:
 - `HEAD`, referências soltas e `packed-refs`;
 - objetos soltos (descompressão zlib) e arquivos de pack (`.idx` v2, deltas
@@ -98,3 +98,65 @@ atualizar o leitor.
   usuário e é mantida.
 - A Core passará por avaliação de segurança antes do uso, e só será compilada
   e executada com autorização expressa.
+
+## 5. Decisão e implementação (v0.15.0)
+
+- **Leitor Git:** opção B, aprovada pelo proprietário em 15/12/2026. Módulo
+  `src/git_local/`:
+  - `sha1.rs`: SHA-1 próprio, validado com os vetores oficiais e com hashes do Git;
+  - `objetos.rs`: objetos soltos, índices de pack v1/v2, packs com deltas
+    `OFS`/`REF` e um cache de objetos-base;
+  - `mod.rs`: descoberta do repositório (inclusive o arquivo `.git` de
+    worktrees), `HEAD` com branch, sem commits ou destacado, referências soltas
+    e compactadas, histórico ordenado por data e contagens por período;
+  - `indice.rs`: `.git/index` v2, v3 e v4, com verificação da soma de controle;
+  - `ignorar.rs` e `status.rs`: alterações preparadas e não preparadas,
+    arquivos novos, conflitos e operações em andamento.
+- **Formatos não suportados** (SHA-256, reftable, alternates, índice dividido
+  ou esparso) geram mensagem clara e nenhuma estatística. Um objeto ausente gera
+  erro, nunca números parciais. Em clones rasos e em históricos acima de 20.000
+  commits, os dados aparecem com aviso.
+- **Dependências:** `flate2` declarado diretamente, mas já presente e compilado
+  via `eframe`. O `Cargo.lock` não ganhou nenhum pacote novo.
+- **Leituras sob demanda:** as consultas rodam em segundo plano, ficam em cache
+  e só são refeitas com "Atualizar", ao salvar o diretório e uma vez ao abrir o
+  aplicativo, nunca a cada quadro.
+
+## 6. Como compilar
+
+```powershell
+# Edição Core (padrão)
+cargo build --release --bin desktop
+# Edição completa
+cargo build --release --bin desktop --features completa
+# Testes de cada edição
+cargo test
+cargo test --features completa
+```
+
+## 7. Avaliação de segurança da Core (estática)
+
+- Varredura dos 32 arquivos compilados na Core, sem contar os testes: nenhum
+  uso de `std::process`, rede, `unsafe`, FFI ou Registro do Windows.
+- Os módulos `ferramentas`, `sistema` e `git` (linha de comando) e a barra de
+  atalhos não são compilados na Core (`#[cfg(feature = "completa")]`).
+- Características mantidas na Core, já listadas na auditoria anterior:
+  - lista de padrões de credenciais (`seguranca.rs`), usada para omitir
+    segredos do contexto exportado;
+  - leitura de `%APPDATA%` e teste de gravação na pasta do executável, para
+    decidir onde guardar os dados.
+- Os executáveis de teste da Core foram compilados e executados em pasta
+  isolada, com dados fictícios e antivírus ativo, sem nenhuma detecção.
+- **O aplicativo Core ainda não foi compilado em modo release nem executado:**
+  isso depende de autorização após esta revisão.
+
+## 8. Procedimento de homologação sugerido
+
+1. Revisar este documento e o diff desde o commit `2953b34`.
+2. Autorizar a compilação da Core em uma pasta isolada
+   (`CARGO_TARGET_DIR` fora do projeto), com o antivírus ativo.
+3. Se não houver detecção, executar com dados fictícios em uma pasta vazia e
+   conferir o Dashboard, Projetos, Tarefas, o Diário, o Caderno, Exportar
+   contexto, Git local (apontando para um repositório de teste) e as
+   Configurações, inclusive backup e restauração.
+4. Só então apontar a Core para os dados reais, com um backup manual feito antes.
