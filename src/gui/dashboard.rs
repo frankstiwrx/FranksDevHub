@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use eframe::egui;
 
 use super::componentes::*;
@@ -10,8 +12,6 @@ use crate::sessoes;
 impl DevHub {
     pub(super) fn dashboard(&mut self, ui: &mut egui::Ui) {
         titulo_pagina(ui, "Dashboard", "Seu ambiente de desenvolvimento.");
-
-        let total = self.dados.projetos.len();
 
         let ativos = self
             .dados
@@ -33,16 +33,32 @@ impl DevHub {
 
         let largura_cartao = ((largura - 36.0) / 4.0 - 36.0).max(100.0);
 
+        let horas_semana =
+            sessoes::estatisticas(&self.dados.sessoes, None, sessoes::agora()).ultimos_7_dias;
+
         ui.horizontal_wrapped(|ui| {
-            indicador(ui, "Projetos", total, largura_cartao);
-            indicador(ui, "Ativos", ativos, largura_cartao);
-            indicador(ui, "Tarefas", tarefas, largura_cartao);
-            indicador(ui, "Concluídas", concluidas, largura_cartao);
+            indicador(ui, "Projetos ativos", ativos, largura_cartao);
+            indicador(
+                ui,
+                "Tarefas pendentes",
+                tarefas - concluidas,
+                largura_cartao,
+            );
+            indicador(ui, "Tarefas concluídas", concluidas, largura_cartao);
+            indicador_texto(
+                ui,
+                "Horas (7 dias)",
+                &sessoes::formatar_duracao(horas_semana),
+                largura_cartao,
+            );
         });
 
         ui.add_space(12.0);
 
         self.resumo_sessao(ui);
+
+        ui.add_space(12.0);
+        self.produtividade(ui);
 
         ui.add_space(25.0);
 
@@ -97,6 +113,18 @@ impl DevHub {
                     ))
                     .color(SECUNDARIO),
                 );
+                if !projeto.tarefas.is_empty() {
+                    let feitas = projeto.tarefas_concluidas();
+                    ui.label(
+                        egui::RichText::new(format!(
+                            "{} tarefa(s) pendente(s) · {} concluída(s)",
+                            projeto.tarefas.len() - feitas,
+                            feitas
+                        ))
+                        .size(12.0)
+                        .color(SECUNDARIO),
+                    );
+                }
 
                 if let Some(info) = self.git.info(projeto.id) {
                     ui.label(
@@ -195,6 +223,137 @@ impl DevHub {
 
         if abrir {
             self.pagina = Pagina::Sessoes;
+        }
+    }
+
+    /// Atividade recente e commits por projeto.
+    fn produtividade(&mut self, ui: &mut egui::Ui) {
+        let agora = sessoes::agora();
+
+        // Uma única passada por sessões e anotações (nada de laços aninhados
+        // por projeto, que ficariam lentos com milhares de registros).
+        let mut ultima_sessao: HashMap<u32, i64> = HashMap::new();
+        for s in &self.dados.sessoes {
+            let t = ultima_sessao.entry(s.projeto_id).or_insert(s.fim);
+            *t = (*t).max(s.fim);
+        }
+        let mut ultima_nota: HashMap<u32, i64> = HashMap::new();
+        for a in &self.dados.anotacoes {
+            let t = ultima_nota.entry(a.projeto_id).or_insert(a.atualizada_em);
+            *t = (*t).max(a.atualizada_em);
+        }
+
+        // Atividade mais recente de cada projeto e de onde ela veio.
+        let mut atividades: Vec<(i64, &str, &str)> = self
+            .dados
+            .projetos
+            .iter()
+            .filter_map(|p| {
+                let mut melhor: Option<(i64, &str)> = None;
+                let mut considerar = |t: i64, origem: &'static str| {
+                    if melhor.is_none_or(|(m, _)| t > m) {
+                        melhor = Some((t, origem));
+                    }
+                };
+                if self
+                    .dados
+                    .sessao_ativa
+                    .as_ref()
+                    .is_some_and(|a| a.projeto_id == p.id)
+                {
+                    considerar(agora, "sessão em andamento");
+                }
+                if let Some(t) = ultima_sessao.get(&p.id) {
+                    considerar(*t, "sessão");
+                }
+                if let Some(t) = ultima_nota.get(&p.id) {
+                    considerar(*t, "anotação");
+                }
+                if let Some(t) = self.git.info(p.id).and_then(|i| i.ultima_atividade) {
+                    considerar(t, "repositório");
+                }
+                melhor.map(|(t, origem)| (t, p.nome.as_str(), origem))
+            })
+            .collect();
+        atividades.sort_by_key(|a| std::cmp::Reverse(a.0));
+
+        // Commits por projeto (somente repositórios já lidos e com contagens exatas).
+        let mut commits: Vec<(&str, usize, usize, usize)> = self
+            .dados
+            .projetos
+            .iter()
+            .filter_map(|p| {
+                let h = &self.git.info(p.id)?.historico;
+                h.contagens_completas
+                    .then_some((p.nome.as_str(), h.hoje, h.semana, h.mes))
+            })
+            .collect();
+        commits.sort_by(|a, b| b.3.cmp(&a.3).then(b.2.cmp(&a.2)));
+
+        if atividades.is_empty() && commits.is_empty() {
+            return;
+        }
+
+        let mut ir_git = false;
+        cartao(ui, |ui| {
+            ui.set_width(ui.available_width());
+            rotulo_secao(ui, "ATIVIDADE RECENTE");
+            if atividades.is_empty() {
+                ui.weak("Nenhuma atividade registrada ainda.");
+            }
+            egui::Grid::new("atividade_recente")
+                .num_columns(3)
+                .spacing([16.0, 6.0])
+                .show(ui, |ui| {
+                    for (t, nome, origem) in atividades.iter().take(5) {
+                        ui.label(egui::RichText::new(*nome).strong().color(TEXTO));
+                        ui.label(egui::RichText::new(*origem).color(SECUNDARIO));
+                        ui.label(
+                            egui::RichText::new(format!(
+                                "{} às {}",
+                                sessoes::formatar_data(*t),
+                                sessoes::formatar_hora(*t)
+                            ))
+                            .color(SECUNDARIO),
+                        );
+                        ui.end_row();
+                    }
+                });
+
+            ui.add_space(8.0);
+            ui.separator();
+            ui.horizontal(|ui| {
+                rotulo_secao(ui, "COMMITS POR PROJETO");
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ir_git = ui.small_button("Git local >").clicked();
+                });
+            });
+            if commits.is_empty() {
+                ui.weak(
+                    "Nenhum repositório lido. Informe o diretório dos projetos na tela Git local.",
+                );
+            } else {
+                egui::Grid::new("commits_por_projeto")
+                    .num_columns(4)
+                    .spacing([24.0, 6.0])
+                    .show(ui, |ui| {
+                        for titulo in ["Projeto", "Hoje", "7 dias", "30 dias"] {
+                            ui.label(egui::RichText::new(titulo).size(12.0).color(SECUNDARIO));
+                        }
+                        ui.end_row();
+                        for (nome, hoje, semana, mes) in commits.iter().take(8) {
+                            ui.label(*nome);
+                            ui.label(hoje.to_string());
+                            ui.label(semana.to_string());
+                            ui.label(egui::RichText::new(mes.to_string()).color(DESTAQUE));
+                            ui.end_row();
+                        }
+                    });
+            }
+        });
+
+        if ir_git {
+            self.pagina = Pagina::Git;
         }
     }
 }
