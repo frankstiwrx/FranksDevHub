@@ -192,7 +192,7 @@ impl DevHub {
             ui.horizontal(|ui| {
                 ui.add(
                     egui::TextEdit::singleline(&mut self.tela_dados.nova_pasta)
-                        .hint_text("Nova pasta (ex.: D:\\Dados\\FranksDevHub)")
+                        .hint_text(texto_dica("Nova pasta (ex.: D:\\Dados\\FranksDevHub)"))
                         .desired_width(ui.available_width() - 150.0),
                 );
                 let pasta = self
