@@ -122,10 +122,10 @@ impl DevHub {
                 }
             }
             Acao::Copiar(ids) => {
-                let escolhidos: Vec<_> = projeto
-                    .comandos
+                // Na ordem pedida (a da tela), não na ordem de cadastro.
+                let escolhidos: Vec<_> = ids
                     .iter()
-                    .filter(|c| ids.contains(&c.id))
+                    .filter_map(|id| projeto.comandos.iter().find(|c| c.id == *id))
                     .collect();
                 if !escolhidos.is_empty() {
                     ctx.copy_text(comandos::texto_para_copiar(&escolhidos));
@@ -169,10 +169,14 @@ fn barra_acoes(ui: &mut egui::Ui, projeto: &Projeto, b: &Biblioteca) -> Option<A
         if b.formulario.is_none() && botao_primario(ui, "+ Novo comando").clicked() {
             acao = Some(Acao::Novo);
         }
-        let selecionados: Vec<u32> = projeto
-            .comandos
+        // Na ordem em que aparecem: por categoria.
+        let na_tela: Vec<u32> = comandos::por_categoria(&projeto.comandos)
+            .into_iter()
+            .flat_map(|(_, l)| l.into_iter().map(|c| c.id))
+            .collect();
+        let selecionados: Vec<u32> = na_tela
             .iter()
-            .map(|c| c.id)
+            .copied()
             .filter(|id| b.selecionados.contains(id))
             .collect();
         if !selecionados.is_empty()
@@ -182,13 +186,8 @@ fn barra_acoes(ui: &mut egui::Ui, projeto: &Projeto, b: &Biblioteca) -> Option<A
         {
             acao = Some(Acao::Copiar(selecionados));
         }
-        if projeto.comandos.len() > 1 && ui.button("Copiar todos").clicked() {
-            // Na ordem em que aparecem: por categoria.
-            let ids = comandos::por_categoria(&projeto.comandos)
-                .into_iter()
-                .flat_map(|(_, l)| l.into_iter().map(|c| c.id))
-                .collect();
-            acao = Some(Acao::Copiar(ids));
+        if na_tela.len() > 1 && ui.button("Copiar todos").clicked() {
+            acao = Some(Acao::Copiar(na_tela));
         }
     });
     acao
