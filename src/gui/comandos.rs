@@ -336,14 +336,14 @@ fn lista(ui: &mut egui::Ui, projeto: &Projeto, b: &Biblioteca) -> Option<Acao> {
                     acao = Some(Acao::Editar(c.id));
                 }
                 if ui
-                    .add_enabled(i > 0, egui::Button::new("↑"))
+                    .add_enabled(i > 0, egui::Button::new("Subir"))
                     .on_hover_text("Subir na categoria")
                     .clicked()
                 {
                     acao = Some(Acao::Mover(c.id, true));
                 }
                 if ui
-                    .add_enabled(i + 1 < total, egui::Button::new("↓"))
+                    .add_enabled(i + 1 < total, egui::Button::new("Descer"))
                     .on_hover_text("Descer na categoria")
                     .clicked()
                 {
