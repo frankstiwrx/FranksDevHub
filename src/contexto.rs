@@ -122,6 +122,7 @@ pub struct Opcoes {
     pub descricao: bool,
     pub tecnologias: bool,
     pub repositorio: bool,
+    pub comandos: bool,
     pub status: bool,
     pub roadmap: bool,
     pub pendentes: bool,
@@ -141,6 +142,7 @@ impl Default for Opcoes {
             descricao: true,
             tecnologias: true,
             repositorio: true,
+            comandos: true,
             status: true,
             roadmap: true,
             pendentes: true,
@@ -159,11 +161,12 @@ impl Default for Opcoes {
 impl Opcoes {
     /// Rótulos e valores para a interface.
     #[allow(dead_code)] // usada pela interface gráfica
-    pub fn itens_mut(&mut self) -> [(&'static str, &mut bool); 13] {
+    pub fn itens_mut(&mut self) -> [(&'static str, &mut bool); 14] {
         [
             ("Descrição do projeto", &mut self.descricao),
             ("Tecnologias", &mut self.tecnologias),
             ("Repositório", &mut self.repositorio),
+            ("Comandos do projeto", &mut self.comandos),
             ("Status atual", &mut self.status),
             ("Roadmap", &mut self.roadmap),
             ("Tarefas pendentes", &mut self.pendentes),
@@ -182,6 +185,9 @@ impl Opcoes {
 pub struct Bloco {
     pub titulo: String,
     pub texto: String,
+    /// Observação exibida após o texto (usada pelos comandos).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub nota: String,
 }
 
 #[derive(Serialize, Debug)]
@@ -371,6 +377,29 @@ pub fn montar(
         secoes.push(s);
     }
 
+    if opcoes.comandos {
+        let mut s = Secao::nova("comandos", "Comandos do projeto");
+        if !projeto.comandos.is_empty() {
+            s.texto = "Documentação: pastas relativas ao diretório do projeto. \
+                       Confira cada comando antes de executar."
+                .into();
+        }
+        for (categoria, lista) in crate::comandos::por_categoria(&projeto.comandos) {
+            for c in lista {
+                let mut titulo = format!("{} · {}", categoria.texto(), c.titulo.trim());
+                if !c.pasta.is_empty() {
+                    titulo.push_str(&format!(" (pasta: {})", c.pasta));
+                }
+                s.blocos.push(Bloco {
+                    titulo: p.limpar(&titulo),
+                    texto: p.limpar(&c.comando),
+                    nota: p.limpar(&c.observacao),
+                });
+            }
+        }
+        secoes.push(s);
+    }
+
     if opcoes.status {
         let mut s = Secao::nova("status", "Status atual");
         s.itens = vec![
@@ -466,6 +495,7 @@ pub fn montar(
             s.blocos.push(Bloco {
                 titulo: p.limpar(&format!("{} ({})", a.titulo, a.categoria.texto())),
                 texto: p.limpar(&a.conteudo),
+                nota: String::new(),
             });
         }
         secoes.push(s);
@@ -480,6 +510,7 @@ pub fn montar(
             s.blocos.push(Bloco {
                 titulo: p.limpar(&a.titulo),
                 texto: p.limpar(&a.conteudo),
+                nota: String::new(),
             });
         }
         for sessao in recentes {
@@ -582,8 +613,15 @@ fn markdown(c: &Contexto) -> String {
         for b in &s.blocos {
             t.push_str(&format!("\n### {}\n\n", b.titulo));
             if !b.texto.is_empty() {
-                t.push_str(&b.texto);
-                t.push('\n');
+                if s.chave == "comandos" {
+                    t.push_str(&format!("```\n{}\n```\n", b.texto));
+                } else {
+                    t.push_str(&b.texto);
+                    t.push('\n');
+                }
+            }
+            if !b.nota.is_empty() {
+                t.push_str(&format!("\n{}\n", b.nota));
             }
         }
     }
@@ -618,6 +656,9 @@ fn txt(c: &Contexto) -> String {
             if !b.texto.is_empty() {
                 t.push_str(&b.texto);
                 t.push('\n');
+            }
+            if !b.nota.is_empty() {
+                t.push_str(&format!("Obs.: {}\n", b.nota));
             }
         }
     }
@@ -858,5 +899,74 @@ mod testes {
         assert_eq!(json["modelo"], "Claude Code");
         assert!(json["secoes"].as_array().unwrap().len() > 5);
         assert!(json["secoes"][0].get("blocos").is_none());
+    }
+
+    fn com_comandos() -> Dados {
+        let mut d = dados();
+        for (cat, titulo, cmd, pasta, obs) in [
+            (crate::modelo::CategoriaComando::Testes, "Testes", "cargo test", "", ""),
+            (
+                crate::modelo::CategoriaComando::Instalacao,
+                "Dependências",
+                "npm install",
+                "web",
+                "Requer Node 20",
+            ),
+        ] {
+            let r = crate::comandos::Rascunho {
+                categoria: cat,
+                titulo: titulo.into(),
+                comando: cmd.into(),
+                pasta: pasta.into(),
+                observacao: obs.into(),
+            };
+            crate::comandos::adicionar(&mut d.projetos[0], &r).unwrap();
+        }
+        d
+    }
+
+    #[test]
+    fn comandos_entram_no_contexto_por_categoria() {
+        let c = montar(&com_comandos(), 1, &Opcoes::default(), Modelo::ClaudeCode, 0).unwrap();
+        let s = secao(&c, "comandos").unwrap();
+        let titulos: Vec<_> = s.blocos.iter().map(|b| b.titulo.as_str()).collect();
+        assert_eq!(titulos, ["Instalação · Dependências (pasta: web)", "Testes · Testes"]);
+        assert_eq!(s.blocos[0].nota, "Requer Node 20");
+
+        let md = renderizar(&c, Formato::Markdown);
+        assert!(md.contains("## Comandos do projeto"));
+        assert!(md.contains("### Instalação · Dependências (pasta: web)\n\n```\nnpm install\n```\n\nRequer Node 20\n"));
+        let txt = renderizar(&c, Formato::Txt);
+        assert!(txt.contains("npm install\nObs.: Requer Node 20\n"));
+        let json: serde_json::Value = serde_json::from_str(&renderizar(&c, Formato::Json)).unwrap();
+        let comandos = json["secoes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|s| s["chave"] == "comandos")
+            .unwrap();
+        assert_eq!(comandos["blocos"][1]["texto"], "cargo test");
+        assert!(comandos["blocos"][1].get("nota").is_none());
+
+        let mut opcoes = Opcoes::default();
+        opcoes.comandos = false;
+        let c = montar(&com_comandos(), 1, &opcoes, Modelo::ClaudeCode, 0).unwrap();
+        assert!(secao(&c, "comandos").is_none());
+    }
+
+    #[test]
+    fn credenciais_em_comandos_antigos_sao_omitidas() {
+        // Um comando gravado por fora da validação (ex.: arquivo editado à mão).
+        let mut d = dados();
+        d.projetos[0].comandos.push(crate::modelo::Comando {
+            id: 1,
+            titulo: "Publicar".into(),
+            comando: "npm publish\nNPM_TOKEN=abc123".into(),
+            ..Default::default()
+        });
+        let c = montar(&d, 1, &Opcoes::default(), Modelo::Generico, 0).unwrap();
+        let bloco = &secao(&c, "comandos").unwrap().blocos[0];
+        assert_eq!(bloco.texto, "npm publish\n[linha omitida: possível credencial]");
+        assert!(c.linhas_omitidas >= 1);
     }
 }
