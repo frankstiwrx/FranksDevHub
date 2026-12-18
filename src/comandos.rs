@@ -87,7 +87,11 @@ pub fn validar(r: &Rascunho) -> Result<(), String> {
 fn aplicar(comando: &mut Comando, r: &Rascunho) {
     comando.categoria = r.categoria;
     comando.titulo = r.titulo.trim().to_owned();
-    comando.comando = r.comando.trim_end().trim_start_matches(['\r', '\n']).to_owned();
+    comando.comando = r
+        .comando
+        .trim_end()
+        .trim_start_matches(['\r', '\n'])
+        .to_owned();
     comando.pasta = normalizar_pasta(&r.pasta);
     comando.observacao = r.observacao.trim().to_owned();
 }
@@ -99,7 +103,9 @@ pub fn adicionar(projeto: &mut Projeto, r: &Rascunho) -> Result<u32, String> {
         .proximo_id_comando
         .max(projeto.comandos.iter().map(|c| c.id + 1).max().unwrap_or(1))
         .max(1);
-    let proximo = id.checked_add(1).ok_or("Limite de IDs de comando atingido.")?;
+    let proximo = id
+        .checked_add(1)
+        .ok_or("Limite de IDs de comando atingido.")?;
     let mut comando = Comando {
         id,
         ..Default::default()
@@ -221,7 +227,15 @@ mod testes {
 
     #[test]
     fn recusa_pastas_absolutas() {
-        for pasta in ["C:\\dev\\hub", "d:/x", "/home/u", "\\\\servidor\\x", "~/x", "%USERPROFILE%\\x", "$HOME/x"] {
+        for pasta in [
+            "C:\\dev\\hub",
+            "d:/x",
+            "/home/u",
+            "\\\\servidor\\x",
+            "~/x",
+            "%USERPROFILE%\\x",
+            "$HOME/x",
+        ] {
             let mut r = rascunho("t", "cargo run");
             r.pasta = pasta.into();
             assert!(validar(&r).is_err(), "{}", pasta);
@@ -315,7 +329,10 @@ mod testes {
 
     #[test]
     fn caminho_exibido_usa_o_separador_do_projeto() {
-        assert_eq!(pasta_exibida("C:\\dev\\hub\\", "front/app"), "C:\\dev\\hub\\front\\app");
+        assert_eq!(
+            pasta_exibida("C:\\dev\\hub\\", "front/app"),
+            "C:\\dev\\hub\\front\\app"
+        );
         assert_eq!(pasta_exibida("/home/u/hub", "front"), "/home/u/hub/front");
         assert_eq!(pasta_exibida("C:\\dev\\hub", ""), "C:\\dev\\hub");
         assert_eq!(pasta_exibida("", "front"), "front");

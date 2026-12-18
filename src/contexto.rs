@@ -904,7 +904,13 @@ mod testes {
     fn com_comandos() -> Dados {
         let mut d = dados();
         for (cat, titulo, cmd, pasta, obs) in [
-            (crate::modelo::CategoriaComando::Testes, "Testes", "cargo test", "", ""),
+            (
+                crate::modelo::CategoriaComando::Testes,
+                "Testes",
+                "cargo test",
+                "",
+                "",
+            ),
             (
                 crate::modelo::CategoriaComando::Instalacao,
                 "Dependências",
@@ -927,10 +933,20 @@ mod testes {
 
     #[test]
     fn comandos_entram_no_contexto_por_categoria() {
-        let c = montar(&com_comandos(), 1, &Opcoes::default(), Modelo::ClaudeCode, 0).unwrap();
+        let c = montar(
+            &com_comandos(),
+            1,
+            &Opcoes::default(),
+            Modelo::ClaudeCode,
+            0,
+        )
+        .unwrap();
         let s = secao(&c, "comandos").unwrap();
         let titulos: Vec<_> = s.blocos.iter().map(|b| b.titulo.as_str()).collect();
-        assert_eq!(titulos, ["Instalação · Dependências (pasta: web)", "Testes · Testes"]);
+        assert_eq!(
+            titulos,
+            ["Instalação · Dependências (pasta: web)", "Testes · Testes"]
+        );
         assert_eq!(s.blocos[0].nota, "Requer Node 20");
 
         let md = renderizar(&c, Formato::Markdown);
@@ -968,7 +984,10 @@ mod testes {
         });
         let c = montar(&d, 1, &Opcoes::default(), Modelo::Generico, 0).unwrap();
         let bloco = &secao(&c, "comandos").unwrap().blocos[0];
-        assert_eq!(bloco.texto, "npm publish\n[linha omitida: possível credencial]");
+        assert_eq!(
+            bloco.texto,
+            "npm publish\n[linha omitida: possível credencial]"
+        );
         assert!(c.linhas_omitidas >= 1);
     }
 }

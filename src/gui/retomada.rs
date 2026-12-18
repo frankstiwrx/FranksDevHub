@@ -33,7 +33,11 @@ fn cor_status(s: &StatusTarefa) -> egui::Color32 {
 }
 
 fn texto_secundario(ui: &mut egui::Ui, texto: impl Into<String>) {
-    ui.label(egui::RichText::new(texto.into()).size(12.0).color(SECUNDARIO));
+    ui.label(
+        egui::RichText::new(texto.into())
+            .size(12.0)
+            .color(SECUNDARIO),
+    );
 }
 
 fn texto_principal(ui: &mut egui::Ui, texto: &str) {
@@ -92,9 +96,14 @@ impl DevHub {
                     .projetos
                     .iter()
                     .max_by_key(|p| {
-                        retomada::montar(&self.dados, p.id, self.commit_resumo(p.id).as_ref(), instante)
-                            .and_then(|r| r.ultima_atividade.map(|a| a.quando))
-                            .unwrap_or(i64::MIN)
+                        retomada::montar(
+                            &self.dados,
+                            p.id,
+                            self.commit_resumo(p.id).as_ref(),
+                            instante,
+                        )
+                        .and_then(|r| r.ultima_atividade.map(|a| a.quando))
+                        .unwrap_or(i64::MIN)
                     })
                     .map(|p| p.id)
             })
@@ -211,7 +220,10 @@ impl DevHub {
                     }
                     if let Some(s) = &r.sugestao_proximo {
                         ui.add_space(8.0);
-                        texto_secundario(ui, format!("Anotado na {}:", origem_nota(s, instante).to_lowercase()));
+                        texto_secundario(
+                            ui,
+                            format!("Anotado na {}:", origem_nota(s, instante).to_lowercase()),
+                        );
                         ui.add(egui::Label::new(egui::RichText::new(&s.texto).color(TEXTO)).wrap());
                         if ui
                             .button("Usar como próximo passo")
@@ -254,7 +266,10 @@ impl DevHub {
                     if r.tarefas_abertas > r.tarefas.len() {
                         texto_secundario(
                             ui,
-                            format!("e mais {} na tela de Tarefas.", r.tarefas_abertas - r.tarefas.len()),
+                            format!(
+                                "e mais {} na tela de Tarefas.",
+                                r.tarefas_abertas - r.tarefas.len()
+                            ),
                         );
                     }
                 });
@@ -310,7 +325,12 @@ impl DevHub {
                             ))
                             .color(TEXTO),
                         );
-                        let atividade = s.notas.atividades.lines().map(str::trim).find(|l| !l.is_empty());
+                        let atividade = s
+                            .notas
+                            .atividades
+                            .lines()
+                            .map(str::trim)
+                            .find(|l| !l.is_empty());
                         if let Some(texto) = atividade {
                             texto_secundario(ui, texto);
                         }
@@ -382,7 +402,10 @@ impl DevHub {
                 bloco(ui, "ANOTAÇÕES FIXADAS", |ui| {
                     if r.fixadas.is_empty() {
                         ui.weak("Nenhuma anotação fixada.");
-                        texto_secundario(ui, "Fixe no Caderno as anotações que você quer ver aqui.");
+                        texto_secundario(
+                            ui,
+                            "Fixe no Caderno as anotações que você quer ver aqui.",
+                        );
                     }
                     for a in &r.fixadas {
                         ui.add_space(4.0);
@@ -430,11 +453,17 @@ impl DevHub {
                 if r.outros_comandos > 0 {
                     texto_secundario(
                         ui,
-                        format!("{} outro(s) comando(s) na biblioteca do projeto.", r.outros_comandos),
+                        format!(
+                            "{} outro(s) comando(s) na biblioteca do projeto.",
+                            r.outros_comandos
+                        ),
                     );
                 }
             });
-            texto_secundario(ui, "Comandos apenas para copiar: o FranksDevHub não os executa.");
+            texto_secundario(
+                ui,
+                "Comandos apenas para copiar: o FranksDevHub não os executa.",
+            );
         });
 
         if let Some(acao) = acao {
@@ -469,7 +498,8 @@ impl DevHub {
                 let Some(p) = self.dados.projetos.iter().find(|p| p.id == id) else {
                     return;
                 };
-                let escolhidos: Vec<_> = p.comandos.iter().filter(|c| ids.contains(&c.id)).collect();
+                let escolhidos: Vec<_> =
+                    p.comandos.iter().filter(|c| ids.contains(&c.id)).collect();
                 if !escolhidos.is_empty() {
                     ctx.copy_text(crate::comandos::texto_para_copiar(&escolhidos));
                     self.mensagem = format!("{} comando(s) copiado(s).", escolhidos.len());

@@ -43,11 +43,7 @@ pub fn pasta_exportacoes() -> PathBuf {
 /// próxima gravação); se a cópia falhar, nada é carregado nem gravado.
 pub fn carregar() -> Result<Dados, Box<dyn Error>> {
     let caminho = caminho_dados();
-    crate::backup::preservar_antes_da_migracao(
-        &pasta_dados(),
-        &caminho,
-        crate::sessoes::agora(),
-    )?;
+    crate::backup::preservar_antes_da_migracao(&pasta_dados(), &caminho, crate::sessoes::agora())?;
     carregar_de(&caminho)
 }
 

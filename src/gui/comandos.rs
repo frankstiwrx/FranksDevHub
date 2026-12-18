@@ -132,7 +132,10 @@ impl DevHub {
                     self.mensagem = if escolhidos.len() == 1 {
                         "Comando copiado para a área de transferência.".into()
                     } else {
-                        format!("{} comandos copiados para a área de transferência.", escolhidos.len())
+                        format!(
+                            "{} comandos copiados para a área de transferência.",
+                            escolhidos.len()
+                        )
                     };
                 }
             }
@@ -291,7 +294,11 @@ fn lista(ui: &mut egui::Ui, projeto: &Projeto, b: &Biblioteca) -> Option<Acao> {
         ui.add_space(6.0);
         rotulo_secao(
             ui,
-            &format!("{} ({})", categoria.texto().to_uppercase(), comandos_cat.len()),
+            &format!(
+                "{} ({})",
+                categoria.texto().to_uppercase(),
+                comandos_cat.len()
+            ),
         );
         let total = comandos_cat.len();
         for (i, c) in comandos_cat.into_iter().enumerate() {
@@ -316,7 +323,11 @@ fn lista(ui: &mut egui::Ui, projeto: &Projeto, b: &Biblioteca) -> Option<Acao> {
             });
             bloco_codigo(ui, &c.comando);
             if !c.observacao.is_empty() {
-                ui.label(egui::RichText::new(&c.observacao).size(12.0).color(SECUNDARIO));
+                ui.label(
+                    egui::RichText::new(&c.observacao)
+                        .size(12.0)
+                        .color(SECUNDARIO),
+                );
             }
             ui.horizontal_wrapped(|ui| {
                 if ui.button("Copiar").clicked() {

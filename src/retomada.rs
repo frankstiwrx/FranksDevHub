@@ -88,12 +88,22 @@ pub fn tarefas_prioritarias(projeto: &Projeto) -> Vec<&Tarefa> {
         .iter()
         .filter(|t| t.status != StatusTarefa::Concluida)
         .collect();
-    abertas.sort_by_key(|t| (ordem_status(&t.status), peso_prioridade(&t.prioridade), t.id));
+    abertas.sort_by_key(|t| {
+        (
+            ordem_status(&t.status),
+            peso_prioridade(&t.prioridade),
+            t.id,
+        )
+    });
     abertas
 }
 
 fn resumir(texto: &str, limite: usize) -> String {
-    let linha = texto.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("");
+    let linha = texto
+        .lines()
+        .map(str::trim)
+        .find(|l| !l.is_empty())
+        .unwrap_or("");
     if linha.chars().count() <= limite {
         linha.to_owned()
     } else {
@@ -146,10 +156,7 @@ pub fn montar<'a>(
         candidatas.push(Atividade {
             quando: s.fim,
             origem: Origem::Sessao,
-            descricao: format!(
-                "Sessão de {}",
-                sessoes::formatar_duracao(s.duracao)
-            ),
+            descricao: format!("Sessão de {}", sessoes::formatar_duracao(s.duracao)),
         });
     }
     if let Some(n) = notas.first() {
@@ -189,8 +196,8 @@ pub fn montar<'a>(
         })
     };
     let onde_paramos = nota_de(|n| &n.onde_paramos);
-    let sugestao_proximo = nota_de(|n| &n.proximos_passos)
-        .filter(|n| n.texto != projeto.proximo_passo.trim());
+    let sugestao_proximo =
+        nota_de(|n| &n.proximos_passos).filter(|n| n.texto != projeto.proximo_passo.trim());
 
     let abertas = tarefas_prioritarias(projeto);
     let tarefas_abertas = abertas.len();
@@ -198,7 +205,10 @@ pub fn montar<'a>(
     let execucao: Vec<&Comando> = crate::comandos::por_categoria(&projeto.comandos)
         .into_iter()
         .filter(|(cat, _)| {
-            matches!(cat, CategoriaComando::Instalacao | CategoriaComando::Desenvolvimento)
+            matches!(
+                cat,
+                CategoriaComando::Instalacao | CategoriaComando::Desenvolvimento
+            )
         })
         .flat_map(|(_, lista)| lista)
         .collect();
@@ -210,7 +220,11 @@ pub fn montar<'a>(
         sugestao_proximo,
         tarefas: abertas.into_iter().take(LIMITE_TAREFAS).collect(),
         tarefas_abertas,
-        sessoes: sessoes_projeto.iter().copied().take(LIMITE_SESSOES).collect(),
+        sessoes: sessoes_projeto
+            .iter()
+            .copied()
+            .take(LIMITE_SESSOES)
+            .collect(),
         estatisticas: sessoes::estatisticas(&dados.sessoes, Some(projeto_id), agora),
         em_sessao: ativa.is_some(),
         fixadas: notas
@@ -389,7 +403,10 @@ mod testes {
     fn ultima_atividade_e_a_mais_recente_entre_as_fontes() {
         let d = dados();
         let r = montar(&d, 1, None, 10_000).unwrap();
-        assert_eq!(r.ultima_atividade.as_ref().unwrap().origem, Origem::Anotacao);
+        assert_eq!(
+            r.ultima_atividade.as_ref().unwrap().origem,
+            Origem::Anotacao
+        );
         assert_eq!(r.ultima_atividade.unwrap().quando, 7_000);
 
         let commit = CommitResumo {

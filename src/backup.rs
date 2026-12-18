@@ -259,7 +259,12 @@ pub fn preservar_antes_da_migracao(
     }
     copiar_arquivo(pasta_dados, caminho, Tipo::AntesMigracao, agora)
         .map(Some)
-        .map_err(|e| format!("Backup anterior à migração do formato {} falhou: {}", versao, e))
+        .map_err(|e| {
+            format!(
+                "Backup anterior à migração do formato {} falhou: {}",
+                versao, e
+            )
+        })
 }
 
 #[cfg(test)]
@@ -509,8 +514,10 @@ mod testes_migracao {
 
         let dados = carregar_de(&arquivo).unwrap();
         assert_eq!(dados.versao_dados, crate::modelo::VERSAO_DADOS);
-        assert_eq!(crate::validacao::resumo(&dados),
-            "2 projeto(s), 2 tarefa(s), 1 sessão(ões), 1 anotação(ões)");
+        assert_eq!(
+            crate::validacao::resumo(&dados),
+            "2 projeto(s), 2 tarefa(s), 1 sessão(ões), 1 anotação(ões)"
+        );
         assert!(dados.projetos.iter().all(|p| p.comandos.is_empty()));
         assert_eq!(dados.projetos[0].proximo_id_comando, 1);
 
@@ -537,12 +544,24 @@ mod testes_migracao {
         let arquivo = p.join(ARQUIVO);
         fs::write(&arquivo, FORMATO_1).unwrap();
 
-        let copia = preservar_antes_da_migracao(&p, &arquivo, 1_000).unwrap().unwrap();
+        let copia = preservar_antes_da_migracao(&p, &arquivo, 1_000)
+            .unwrap()
+            .unwrap();
         assert_eq!(fs::read(&copia).unwrap(), FORMATO_1.as_bytes());
-        assert!(copia.file_name().unwrap().to_string_lossy().starts_with("antes_migracao_"));
+        assert!(
+            copia
+                .file_name()
+                .unwrap()
+                .to_string_lossy()
+                .starts_with("antes_migracao_")
+        );
         assert_eq!(listar(&p)[0].tipo, Tipo::AntesMigracao);
         // Abrir de novo sem gravar não cria outra cópia igual.
-        assert!(preservar_antes_da_migracao(&p, &arquivo, 2_000).unwrap().is_none());
+        assert!(
+            preservar_antes_da_migracao(&p, &arquivo, 2_000)
+                .unwrap()
+                .is_none()
+        );
         assert_eq!(listar(&p).len(), 1);
         // A cópia continua restaurável (lida e promovida ao formato atual).
         assert_eq!(ler(&copia).unwrap().projetos.len(), 2);
@@ -557,7 +576,11 @@ mod testes_migracao {
         let arquivo = p.join(ARQUIVO);
         let antigo = r#"{"projetos": [{"id": 1, "nome": "Muito antigo"}], "proximo_id": 2}"#;
         fs::write(&arquivo, antigo).unwrap();
-        assert!(preservar_antes_da_migracao(&p, &arquivo, 1_000).unwrap().is_some());
+        assert!(
+            preservar_antes_da_migracao(&p, &arquivo, 1_000)
+                .unwrap()
+                .is_some()
+        );
         let dados = carregar_de(&arquivo).unwrap();
         assert_eq!(dados.projetos[0].nome, "Muito antigo");
         assert_eq!(dados.versao_dados, crate::modelo::VERSAO_DADOS);
@@ -568,11 +591,27 @@ mod testes_migracao {
     fn formato_atual_inexistente_ou_invalido_nao_gera_copia() {
         let p = pasta("sem_copia");
         let arquivo = p.join(ARQUIVO);
-        assert!(preservar_antes_da_migracao(&p, &arquivo, 1).unwrap().is_none());
-        fs::write(&arquivo, r#"{"versao_dados": 2, "projetos": [], "proximo_id": 1}"#).unwrap();
-        assert!(preservar_antes_da_migracao(&p, &arquivo, 1).unwrap().is_none());
+        assert!(
+            preservar_antes_da_migracao(&p, &arquivo, 1)
+                .unwrap()
+                .is_none()
+        );
+        fs::write(
+            &arquivo,
+            r#"{"versao_dados": 2, "projetos": [], "proximo_id": 1}"#,
+        )
+        .unwrap();
+        assert!(
+            preservar_antes_da_migracao(&p, &arquivo, 1)
+                .unwrap()
+                .is_none()
+        );
         fs::write(&arquivo, "{ quebrado").unwrap();
-        assert!(preservar_antes_da_migracao(&p, &arquivo, 1).unwrap().is_none());
+        assert!(
+            preservar_antes_da_migracao(&p, &arquivo, 1)
+                .unwrap()
+                .is_none()
+        );
         assert!(listar(&p).is_empty());
         fs::remove_dir_all(p).unwrap();
     }
@@ -605,7 +644,11 @@ mod testes_migracao {
         let arquivo = p.join(ARQUIVO);
         let futuro = r#"{"versao_dados": 3, "projetos": [], "proximo_id": 1}"#;
         fs::write(&arquivo, futuro).unwrap();
-        assert!(preservar_antes_da_migracao(&p, &arquivo, 1).unwrap().is_none());
+        assert!(
+            preservar_antes_da_migracao(&p, &arquivo, 1)
+                .unwrap()
+                .is_none()
+        );
         assert!(carregar_de(&arquivo).is_err());
         assert_eq!(fs::read_to_string(&arquivo).unwrap(), futuro);
         fs::remove_dir_all(p).unwrap();

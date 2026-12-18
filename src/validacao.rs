@@ -119,8 +119,7 @@ pub fn normalizar(dados: &mut Dados) {
     );
     for p in &mut dados.projetos {
         p.proximo_id_tarefa = proximo(p.proximo_id_tarefa, p.tarefas.iter().map(|t| t.id).max());
-        p.proximo_id_comando =
-            proximo(p.proximo_id_comando, p.comandos.iter().map(|c| c.id).max());
+        p.proximo_id_comando = proximo(p.proximo_id_comando, p.comandos.iter().map(|c| c.id).max());
     }
     if dados.versao_dados < VERSAO_DADOS {
         dados.versao_dados = VERSAO_DADOS;
