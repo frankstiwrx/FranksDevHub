@@ -94,6 +94,10 @@ impl DevHub {
             self.pagina = Pagina::Dashboard;
         }
 
+        if item_menu(ui, "Retomar projeto", self.pagina == Pagina::Retomada) {
+            self.pagina = Pagina::Retomada;
+        }
+
         if item_menu(ui, "Projetos", self.pagina == Pagina::Projetos) {
             self.pagina = Pagina::Projetos;
         }

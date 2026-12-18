@@ -48,6 +48,9 @@ mod git_local;
 #[path = "../sistema.rs"]
 mod sistema;
 
+#[path = "../retomada.rs"]
+mod retomada;
+
 #[path = "../validacao.rs"]
 mod validacao;
 

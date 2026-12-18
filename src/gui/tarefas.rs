@@ -10,6 +10,18 @@ pub(super) struct Kanban {
     excluir: Option<u32>,
 }
 
+impl Kanban {
+    /// Mostra o quadro do projeto indicado.
+    pub(super) fn focar(&mut self, projeto: u32) {
+        if self.projeto != Some(projeto) {
+            *self = Kanban {
+                projeto: Some(projeto),
+                ..Default::default()
+            };
+        }
+    }
+}
+
 #[derive(Default)]
 struct Formulario {
     id: Option<u32>,

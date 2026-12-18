@@ -12,6 +12,7 @@ mod git;
 mod menu_lateral;
 mod projetos;
 mod recuperacao;
+mod retomada;
 mod sessoes;
 mod tarefas;
 mod tema;
@@ -26,6 +27,7 @@ use tema::*;
 #[derive(PartialEq, Debug)]
 enum Pagina {
     Dashboard,
+    Retomada,
     Projetos,
     Tarefas,
     Sessoes,
@@ -40,6 +42,8 @@ pub struct DevHub {
     dados: Dados,
     pagina: Pagina,
     selecionado: Option<u32>,
+    /// Projeto aberto na Central de Retomada.
+    retomada: Option<u32>,
     busca: String,
     novo_nome: String,
     mensagem: String,
@@ -91,6 +95,7 @@ impl DevHub {
             dados,
             pagina: Pagina::Dashboard,
             selecionado: None,
+            retomada: None,
             busca: String::new(),
             novo_nome: String::new(),
             mensagem: String::new(),
@@ -253,6 +258,7 @@ impl eframe::App for DevHub {
                     .id_salt(format!("pagina_{:?}", self.pagina))
                     .show(ui, |ui| match self.pagina {
                         Pagina::Dashboard => self.dashboard(ui),
+                        Pagina::Retomada => self.tela_retomada(ui),
                         Pagina::Projetos => self.projetos(ui),
                         Pagina::Tarefas => self.tarefas(ui),
                         Pagina::Sessoes => self.sessoes(ui),

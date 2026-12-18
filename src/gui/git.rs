@@ -51,6 +51,21 @@ impl PainelGit {
     pub(super) fn info(&self, projeto_id: u32) -> Option<&InfoLocal> {
         self.cache.get(&projeto_id).and_then(|c| c.as_ref().ok())
     }
+
+    /// Resultado da última leitura (com o erro, se houve).
+    pub(super) fn consulta(&self, projeto_id: u32) -> Option<&Consulta> {
+        self.cache.get(&projeto_id)
+    }
+
+    pub(super) fn carregando(&self, projeto_id: u32) -> bool {
+        self.carregando.contains(&projeto_id)
+    }
+
+    /// Mostra o projeto indicado na tela Git local.
+    pub(super) fn focar(&mut self, projeto_id: u32) {
+        self.projeto = Some(projeto_id);
+        self.diretorio = None;
+    }
 }
 
 /// Uma linha curta para o dashboard.
@@ -124,7 +139,7 @@ fn cor_alteracao(a: &Alteracao) -> egui::Color32 {
 }
 
 impl DevHub {
-    fn atualizar_git(&mut self, ctx: &egui::Context, projeto_id: u32) {
+    pub(super) fn atualizar_git(&mut self, ctx: &egui::Context, projeto_id: u32) {
         let painel = &mut self.git;
         if painel.carregando.contains(&projeto_id) {
             return;

@@ -16,6 +16,16 @@ pub(super) struct Exportador {
     cache: Option<Previa>,
 }
 
+impl Exportador {
+    /// Prepara a exportação do projeto indicado.
+    pub(super) fn focar(&mut self, projeto: u32) {
+        if self.projeto != Some(projeto) {
+            self.projeto = Some(projeto);
+            self.cache = None;
+        }
+    }
+}
+
 /// Contexto já gerado. É refeito quando as opções mudam ou a cada segundo,
 /// e não a cada quadro desenhado.
 struct Previa {

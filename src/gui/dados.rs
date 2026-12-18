@@ -16,8 +16,9 @@ use crate::validacao;
 const VERIFICAR_BACKUP: i64 = 30 * 60;
 const LIMITE_LISTA: usize = 15;
 
-const PAGINAS: [(&str, &str); 5] = [
+const PAGINAS: [(&str, &str); 6] = [
     ("dashboard", "Dashboard"),
+    ("retomar", "Retomar projeto"),
     ("projetos", "Projetos"),
     ("tarefas", "Tarefas e Roadmap"),
     ("sessoes", "Diário de sessões"),
@@ -45,6 +46,7 @@ pub(super) fn escala_efetiva(escolhida: f32, janela: egui::Vec2) -> f32 {
 
 pub(super) fn pagina_inicial(chave: &str) -> Pagina {
     match chave {
+        "retomar" => Pagina::Retomada,
         "projetos" => Pagina::Projetos,
         "tarefas" => Pagina::Tarefas,
         "sessoes" => Pagina::Sessoes,

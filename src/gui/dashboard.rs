@@ -84,6 +84,7 @@ impl DevHub {
         }
 
         let mut abrir = None;
+        let mut retomar = None;
 
         for projeto in &self.dados.projetos {
             cartao(ui, |ui| {
@@ -100,6 +101,12 @@ impl DevHub {
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if ui.button("Abrir >").clicked() {
                             abrir = Some(projeto.id);
+                        }
+                        if botao_primario(ui, "Retomar")
+                            .on_hover_text("Onde paramos, próximo passo, tarefas e comandos")
+                            .clicked()
+                        {
+                            retomar = Some(projeto.id);
                         }
                     });
                 });
@@ -146,6 +153,9 @@ impl DevHub {
             self.selecionado = Some(id);
             self.confirmar_exclusao = false;
             self.pagina = Pagina::Projetos;
+        }
+        if let Some(id) = retomar {
+            self.retomar(id);
         }
     }
 

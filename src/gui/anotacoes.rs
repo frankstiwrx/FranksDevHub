@@ -21,6 +21,13 @@ pub(super) struct Caderno {
     limite: usize,
 }
 
+impl Caderno {
+    /// Filtra o caderno pelo projeto indicado.
+    pub(super) fn focar(&mut self, projeto: u32) {
+        self.filtro.projeto = Some(projeto);
+    }
+}
+
 /// Anotações exibidas por vez na lista.
 const PAGINA_LISTA: usize = 100;
 
