@@ -16,3 +16,22 @@ configuracoes.json.*
 
 # Arquivos temporários de gravação segura
 *.tmp
+
+# Documentação interna de desenvolvimento (mantida em Documents\DevHub-Interno)
+/docs/
+
+# Instruções e configurações locais de agentes de IA
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+AGENTS.local.md
+agent.md
+agents.md
+GEMINI.md
+.claude/
+.cursor/
+.cursorrules
+.windsurfrules
+.aider*
+.codex/
+.github/copilot-instructions.md
