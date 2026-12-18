@@ -16,6 +16,8 @@ mod retomada;
 mod sessoes;
 mod tarefas;
 mod tema;
+#[cfg(test)]
+mod testes_interface;
 
 use eframe::egui;
 
@@ -213,6 +215,14 @@ impl DevHub {
 
 impl eframe::App for DevHub {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        self.desenhar(ctx);
+    }
+}
+
+impl DevHub {
+    /// Desenha um quadro da interface. Separado de `update` para que os
+    /// testes possam desenhar a janela sem o eframe.
+    fn desenhar(&mut self, ctx: &egui::Context) {
         self.aplicar_interface(ctx);
         let bloqueado = self.bloqueio.is_some();
 

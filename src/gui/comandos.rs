@@ -20,6 +20,13 @@ pub(super) struct Biblioteca {
     selecionados: HashSet<u32>,
 }
 
+#[cfg(test)]
+impl Biblioteca {
+    pub(super) fn selecionar_todos(&mut self, ids: &[u32]) {
+        self.selecionados.extend(ids);
+    }
+}
+
 enum Acao {
     Novo,
     Editar(u32),

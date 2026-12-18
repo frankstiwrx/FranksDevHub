@@ -16,6 +16,13 @@ pub(super) struct Exportador {
     cache: Option<Previa>,
 }
 
+#[cfg(test)]
+impl DevHub {
+    pub(super) fn exportador_tem_opcao_marcada(&mut self) -> bool {
+        self.exportador.opcoes.itens_mut().iter().any(|(_, v)| **v)
+    }
+}
+
 impl Exportador {
     /// Prepara a exportação do projeto indicado.
     pub(super) fn focar(&mut self, projeto: u32) {
