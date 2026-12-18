@@ -1,4 +1,5 @@
 mod anotacoes;
+mod comandos;
 mod componentes;
 mod configuracoes;
 mod conflito;
@@ -48,6 +49,7 @@ pub struct DevHub {
     diario: sessoes::Diario,
     caderno: anotacoes::Caderno,
     exportador: contexto::Exportador,
+    biblioteca: comandos::Biblioteca,
     git: git::PainelGit,
     configuracoes: crate::configuracoes::Configuracoes,
     #[cfg(feature = "completa")]
@@ -98,6 +100,7 @@ impl DevHub {
             diario: sessoes::Diario::default(),
             caderno: anotacoes::Caderno::default(),
             exportador: contexto::Exportador::default(),
+            biblioteca: comandos::Biblioteca::default(),
             git: git::PainelGit::default(),
             configuracoes: leitura.configuracoes,
             #[cfg(feature = "completa")]

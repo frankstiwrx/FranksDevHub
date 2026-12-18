@@ -197,5 +197,8 @@ impl DevHub {
                 }
             });
         }
+
+        ui.add_space(20.0);
+        self.biblioteca_comandos(ui, id);
     }
 }
