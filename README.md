@@ -12,10 +12,21 @@ totalmente offline e guarda os dados em arquivos JSON locais.
 
 ## Funcionalidades principais
 
+- **Retomar projeto**: a central de retomada reúne, para o projeto
+  escolhido, onde paramos, o próximo passo, as tarefas prioritárias, a
+  última atividade, as sessões recentes, os últimos commits, as anotações
+  fixadas e os comandos para executar o projeto. Acesso pelo menu lateral e
+  pelo botão **Retomar** dos cartões do dashboard.
 - **Dashboard**: projetos ativos, tarefas pendentes e concluídas, horas dos
   últimos 7 dias, atividade recente e commits por projeto.
 - **Projetos**: nome, linguagem, descrição, status, prioridade, progresso,
   diretório local, repositório, última atividade e próximo passo.
+- **Biblioteca de comandos**: comandos de instalação, desenvolvimento,
+  compilação e testes de cada projeto, organizados por categoria, com pasta
+  relativa ao diretório do projeto (o mesmo cadastro serve em computadores
+  diferentes). Os comandos são apenas copiados para a área de
+  transferência: o aplicativo não os executa. Comandos que parecem conter
+  senhas, tokens ou chaves são recusados.
 - **Tarefas e roadmap**: tarefas por projeto com prioridade, status
   (pendente, em andamento, bloqueada, concluída) e etapas, em quadro Kanban.
 - **Diário de sessões**: cronômetro com pausa, registro manual e notas por
@@ -24,8 +35,10 @@ totalmente offline e guarda os dados em arquivos JSON locais.
 - **Caderno de anotações**: anotações por projeto com categorias (ideias,
   arquitetura, bugs, comandos, documentação, instruções para IA, próximos
   passos), anotações fixadas e exportação em Markdown.
-- **Exportar contexto**: gera um resumo do projeto em Markdown, pronto para
-  retomar o trabalho ou compartilhar com um assistente de IA.
+- **Exportar contexto**: gera um resumo do projeto em Markdown, TXT ou JSON,
+  incluindo os comandos do projeto, pronto para retomar o trabalho ou
+  compartilhar com um assistente de IA. Linhas que parecem conter
+  credenciais são omitidas.
 - **Git local**: branch atual, último commit, histórico, commits por
   dia/semana/mês e alterações pendentes, lidos diretamente da pasta `.git`.
 - **Dados e backups**: backups manuais e automáticos, restauração,
@@ -51,6 +64,7 @@ O mesmo código gera duas edições, escolhidas por *feature* do Cargo.
 | | Core (padrão) | Completa |
 |---|---|---|
 | Projetos, tarefas, sessões, anotações, contexto | ✔ | ✔ |
+| Central de retomada e biblioteca de comandos (cópia) | ✔ | ✔ |
 | Dados, backups e recuperação | ✔ | ✔ |
 | Git local (leitor próprio, somente leitura) | ✔ | ✔ |
 | Abrir VS Code, terminais, Claude Code e Explorer | — | ✔ |
@@ -99,6 +113,21 @@ A pasta de dados pode ser trocada em **Configurações**.
 - Os backups ficam em `backups\` dentro da pasta de dados. O backup
   automático é feito a cada 24 h por padrão, mantendo os 10 mais recentes.
 - Antes de restaurar ou importar, o estado atual é salvo em um backup.
+- Ao abrir um arquivo de formato anterior, uma cópia exata dele é guardada
+  em `backups\antes_migracao_*.json` antes de qualquer gravação.
+
+### Formato dos dados
+
+| Formato | Versões | Novidade |
+|---|---|---|
+| 1 | 0.14 – 0.15 | marca de versão, sessões e anotações |
+| 2 | 0.16 | biblioteca de comandos por projeto |
+
+Arquivos antigos são lidos e convertidos automaticamente, sem perda. Depois
+que a versão 0.16 grava os dados, versões anteriores deixam de abri-los e
+entram em modo de recuperação, sem gravar nada. Para voltar a uma versão
+anterior, feche o aplicativo e use a cópia `backups\antes_migracao_*.json`
+como `projetos.json` (as alterações feitas depois da migração ficam de fora).
 
 Os arquivos de dados estão no `.gitignore` e não devem ser versionados.
 
