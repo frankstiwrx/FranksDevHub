@@ -20,15 +20,17 @@ pub enum Tipo {
     AntesRestauracao,
     AntesImportacao,
     Conflito,
+    AntesMigracao,
 }
 
 impl Tipo {
-    const TODOS: [Self; 5] = [
+    const TODOS: [Self; 6] = [
         Self::Manual,
         Self::Automatico,
         Self::AntesRestauracao,
         Self::AntesImportacao,
         Self::Conflito,
+        Self::AntesMigracao,
     ];
 
     fn prefixo(&self) -> &'static str {
@@ -38,6 +40,7 @@ impl Tipo {
             Self::AntesRestauracao => "antes_restauracao",
             Self::AntesImportacao => "antes_importacao",
             Self::Conflito => "conflito",
+            Self::AntesMigracao => "antes_migracao",
         }
     }
 
@@ -48,6 +51,7 @@ impl Tipo {
             Self::AntesRestauracao => "Antes de restaurar",
             Self::AntesImportacao => "Antes de importar",
             Self::Conflito => "Conflito de gravação",
+            Self::AntesMigracao => "Antes da migração",
         }
     }
 
@@ -211,6 +215,53 @@ pub fn preservar_arquivo_invalido(caminho: &Path, agora: i64) -> Result<PathBuf,
     Ok(destino)
 }
 
+/// Formato declarado em um JSON de dados (`versao_dados`; ausente = 0).
+/// `None` se o conteúdo não for um objeto JSON.
+pub fn versao_do_conteudo(conteudo: &str) -> Option<u32> {
+    let valor: serde_json::Value = serde_json::from_str(conteudo).ok()?;
+    let objeto = valor.as_object()?;
+    Some(
+        objeto
+            .get("versao_dados")
+            .and_then(|v| v.as_u64())
+            .map_or(0, |v| v.min(u64::from(u32::MAX)) as u32),
+    )
+}
+
+/// Antes de um arquivo de formato antigo ser lido (e depois regravado no
+/// formato atual), guarda uma cópia exata dele em `backups/`. Não faz nada
+/// se o arquivo não existe, já está no formato atual ou já tem uma cópia
+/// idêntica. Devolve o caminho da cópia criada.
+pub fn preservar_antes_da_migracao(
+    pasta_dados: &Path,
+    caminho: &Path,
+    agora: i64,
+) -> Result<Option<PathBuf>, String> {
+    let bytes = match fs::read(caminho) {
+        Ok(b) => b,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(format!("Não foi possível ler {}: {}", caminho.display(), e)),
+    };
+    let conteudo = String::from_utf8_lossy(&bytes);
+    // Conteúdo inválido fica para a validação normal (modo de recuperação).
+    let Some(versao) = versao_do_conteudo(&conteudo) else {
+        return Ok(None);
+    };
+    if versao >= crate::modelo::VERSAO_DADOS {
+        return Ok(None);
+    }
+    let ja_existe = listar(pasta_dados)
+        .iter()
+        .filter(|b| b.tipo == Tipo::AntesMigracao && b.tamanho == bytes.len() as u64)
+        .any(|b| fs::read(&b.caminho).is_ok_and(|c| c == bytes));
+    if ja_existe {
+        return Ok(None);
+    }
+    copiar_arquivo(pasta_dados, caminho, Tipo::AntesMigracao, agora)
+        .map(Some)
+        .map_err(|e| format!("Backup anterior à migração do formato {} falhou: {}", versao, e))
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
@@ -369,5 +420,206 @@ mod testes {
         assert!(!arquivo.exists());
         assert_eq!(fs::read_to_string(destino).unwrap(), "quebrado");
         fs::remove_dir_all(p).unwrap();
+    }
+}
+
+/// Migração do formato 1 (v0.14–v0.15) para o 2 (v0.16) com arquivos fictícios.
+#[cfg(test)]
+mod testes_migracao {
+    use super::*;
+    use crate::armazenamento::{carregar_de, salvar_em_sem_conferir};
+    use serde_json::Value;
+
+    /// Arquivo no formato 1 exatamente como a v0.15 o gravaria.
+    const FORMATO_1: &str = r#"{
+  "versao_dados": 1,
+  "projetos": [
+    {
+      "id": 1, "nome": "Projeto Fictício", "linguagem": "Rust",
+      "descricao": "Descrição com acentuação: ção, ã, é.",
+      "status": "EmDesenvolvimento", "prioridade": "Alta",
+      "repositorio": "https://exemplo.invalid/repo.git",
+      "diretorio": "C:\\exemplo\\projeto", "ultima_atividade": "Tela X",
+      "proximo_passo": "Revisar Y", "progresso": 40,
+      "tarefas": [
+        {"id": 1, "titulo": "Modelo", "descricao": "d", "etapa": "v1",
+         "prioridade": "Urgente", "status": "Concluida"},
+        {"id": 3, "titulo": "Tela", "descricao": "", "etapa": "v2",
+         "prioridade": "Baixa", "status": "Bloqueada"}
+      ],
+      "proximo_id_tarefa": 4
+    },
+    {
+      "id": 2, "nome": "Outro", "linguagem": "", "descricao": "",
+      "status": "Pausado", "prioridade": "Media", "repositorio": "",
+      "diretorio": "", "ultima_atividade": "", "proximo_passo": "",
+      "progresso": 0, "tarefas": [], "proximo_id_tarefa": 1
+    }
+  ],
+  "proximo_id": 3,
+  "sessoes": [
+    {"id": 1, "projeto_id": 1, "inicio": 1000, "fim": 4600, "duracao": 3000,
+     "manual": false,
+     "notas": {"atividades": "a", "dificuldades": "b", "decisoes": "c",
+               "onde_paramos": "Parei no teste Z", "proximos_passos": "Fazer W"}}
+  ],
+  "proximo_id_sessao": 2,
+  "sessao_ativa": {
+    "projeto_id": 2, "inicio": 5000, "acumulado": 120,
+    "em_execucao_desde": null, "ultimo_registro": 5120, "interrompida": false,
+    "notas": {"atividades": "", "dificuldades": "", "decisoes": "",
+              "onde_paramos": "pausado", "proximos_passos": ""}
+  },
+  "anotacoes": [
+    {"id": 7, "projeto_id": 1, "titulo": "Fixada", "conteudo": "linha 1\nlinha 2",
+     "categoria": "Arquitetura", "fixada": true, "criada_em": 10,
+     "atualizada_em": 20}
+  ],
+  "proximo_id_anotacao": 8
+}"#;
+
+    fn pasta(nome: &str) -> PathBuf {
+        let p = std::env::temp_dir().join(format!(
+            "franksdevhub_migracao_{}_{}",
+            nome,
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&p);
+        fs::create_dir_all(&p).unwrap();
+        p
+    }
+
+    /// Remove o que o formato 2 acrescenta, para comparar com o formato 1.
+    fn sem_campos_novos(mut v: Value) -> Value {
+        let objeto = v.as_object_mut().unwrap();
+        objeto.remove("versao_dados");
+        for p in objeto["projetos"].as_array_mut().unwrap() {
+            let p = p.as_object_mut().unwrap();
+            assert_eq!(p.remove("comandos"), Some(Value::Array(vec![])));
+            assert!(p.remove("proximo_id_comando").is_some());
+        }
+        v
+    }
+
+    #[test]
+    fn formato_1_e_preservado_integralmente() {
+        let p = pasta("integral");
+        let arquivo = p.join(ARQUIVO);
+        fs::write(&arquivo, FORMATO_1).unwrap();
+
+        let dados = carregar_de(&arquivo).unwrap();
+        assert_eq!(dados.versao_dados, crate::modelo::VERSAO_DADOS);
+        assert_eq!(crate::validacao::resumo(&dados),
+            "2 projeto(s), 2 tarefa(s), 1 sessão(ões), 1 anotação(ões)");
+        assert!(dados.projetos.iter().all(|p| p.comandos.is_empty()));
+        assert_eq!(dados.projetos[0].proximo_id_comando, 1);
+
+        // Grava no formato 2 e compara campo a campo com o original.
+        let migrado = p.join("migrado.json");
+        salvar_em_sem_conferir(&migrado, &dados).unwrap();
+        let novo: Value = serde_json::from_str(&fs::read_to_string(&migrado).unwrap()).unwrap();
+        assert_eq!(novo["versao_dados"], 2);
+        let mut original: Value = serde_json::from_str(FORMATO_1).unwrap();
+        original.as_object_mut().unwrap().remove("versao_dados");
+        assert_eq!(sem_campos_novos(novo), original);
+
+        // E o arquivo migrado volta a ser lido sem perdas.
+        let relido = carregar_de(&migrado).unwrap();
+        assert_eq!(relido.sessoes[0].notas.onde_paramos, "Parei no teste Z");
+        assert_eq!(relido.sessao_ativa.unwrap().acumulado, 120);
+        assert!(relido.anotacoes[0].fixada);
+        fs::remove_dir_all(p).unwrap();
+    }
+
+    #[test]
+    fn copia_exata_antes_de_migrar_e_sem_repeticao() {
+        let p = pasta("copia");
+        let arquivo = p.join(ARQUIVO);
+        fs::write(&arquivo, FORMATO_1).unwrap();
+
+        let copia = preservar_antes_da_migracao(&p, &arquivo, 1_000).unwrap().unwrap();
+        assert_eq!(fs::read(&copia).unwrap(), FORMATO_1.as_bytes());
+        assert!(copia.file_name().unwrap().to_string_lossy().starts_with("antes_migracao_"));
+        assert_eq!(listar(&p)[0].tipo, Tipo::AntesMigracao);
+        // Abrir de novo sem gravar não cria outra cópia igual.
+        assert!(preservar_antes_da_migracao(&p, &arquivo, 2_000).unwrap().is_none());
+        assert_eq!(listar(&p).len(), 1);
+        // A cópia continua restaurável (lida e promovida ao formato atual).
+        assert_eq!(ler(&copia).unwrap().projetos.len(), 2);
+        // O original não foi tocado.
+        assert_eq!(fs::read_to_string(&arquivo).unwrap(), FORMATO_1);
+        fs::remove_dir_all(p).unwrap();
+    }
+
+    #[test]
+    fn formato_0_sem_marca_tambem_e_preservado() {
+        let p = pasta("formato0");
+        let arquivo = p.join(ARQUIVO);
+        let antigo = r#"{"projetos": [{"id": 1, "nome": "Muito antigo"}], "proximo_id": 2}"#;
+        fs::write(&arquivo, antigo).unwrap();
+        assert!(preservar_antes_da_migracao(&p, &arquivo, 1_000).unwrap().is_some());
+        let dados = carregar_de(&arquivo).unwrap();
+        assert_eq!(dados.projetos[0].nome, "Muito antigo");
+        assert_eq!(dados.versao_dados, crate::modelo::VERSAO_DADOS);
+        fs::remove_dir_all(p).unwrap();
+    }
+
+    #[test]
+    fn formato_atual_inexistente_ou_invalido_nao_gera_copia() {
+        let p = pasta("sem_copia");
+        let arquivo = p.join(ARQUIVO);
+        assert!(preservar_antes_da_migracao(&p, &arquivo, 1).unwrap().is_none());
+        fs::write(&arquivo, r#"{"versao_dados": 2, "projetos": [], "proximo_id": 1}"#).unwrap();
+        assert!(preservar_antes_da_migracao(&p, &arquivo, 1).unwrap().is_none());
+        fs::write(&arquivo, "{ quebrado").unwrap();
+        assert!(preservar_antes_da_migracao(&p, &arquivo, 1).unwrap().is_none());
+        assert!(listar(&p).is_empty());
+        fs::remove_dir_all(p).unwrap();
+    }
+
+    #[test]
+    fn formato_2_com_comandos_ida_e_volta() {
+        let p = pasta("ida_volta");
+        let arquivo = p.join(ARQUIVO);
+        fs::write(&arquivo, FORMATO_1).unwrap();
+        let mut dados = carregar_de(&arquivo).unwrap();
+        let r = crate::comandos::Rascunho {
+            titulo: "Rodar".into(),
+            comando: "cargo run".into(),
+            pasta: "app\\web".into(),
+            ..Default::default()
+        };
+        crate::comandos::adicionar(&mut dados.projetos[0], &r).unwrap();
+        salvar_em_sem_conferir(&arquivo, &dados).unwrap();
+        let relido = carregar_de(&arquivo).unwrap();
+        assert_eq!(relido.projetos[0].comandos.len(), 1);
+        assert_eq!(relido.projetos[0].comandos[0].pasta, "app/web");
+        assert_eq!(relido.projetos[0].proximo_id_comando, 2);
+        assert_eq!(relido.projetos[0].tarefas.len(), 2);
+        fs::remove_dir_all(p).unwrap();
+    }
+
+    #[test]
+    fn formato_futuro_e_recusado_sem_gravar() {
+        let p = pasta("futuro");
+        let arquivo = p.join(ARQUIVO);
+        let futuro = r#"{"versao_dados": 3, "projetos": [], "proximo_id": 1}"#;
+        fs::write(&arquivo, futuro).unwrap();
+        assert!(preservar_antes_da_migracao(&p, &arquivo, 1).unwrap().is_none());
+        assert!(carregar_de(&arquivo).is_err());
+        assert_eq!(fs::read_to_string(&arquivo).unwrap(), futuro);
+        fs::remove_dir_all(p).unwrap();
+    }
+
+    #[test]
+    fn comandos_com_ids_repetidos_sao_recusados() {
+        let mut v: Value = serde_json::from_str(FORMATO_1).unwrap();
+        v["versao_dados"] = 2.into();
+        v["projetos"][0]["comandos"] = serde_json::json!([
+            {"id": 1, "titulo": "a", "comando": "a"},
+            {"id": 1, "titulo": "b", "comando": "b"}
+        ]);
+        let erro = armazenamento::interpretar(&v.to_string()).unwrap_err();
+        assert!(erro.to_string().contains("IDs de comando repetidos"));
     }
 }

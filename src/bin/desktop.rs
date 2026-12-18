@@ -18,6 +18,9 @@ mod sessoes;
 #[path = "../backup.rs"]
 mod backup;
 
+#[path = "../comandos.rs"]
+mod comandos;
+
 #[path = "../configuracoes.rs"]
 mod configuracoes;
 

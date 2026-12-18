@@ -16,6 +16,53 @@ pub struct Projeto {
     pub progresso: u8,
     pub tarefas: Vec<Tarefa>,
     pub proximo_id_tarefa: u32,
+    /// Biblioteca de comandos (formato 2). Apenas documentação: nunca executados.
+    pub comandos: Vec<Comando>,
+    pub proximo_id_comando: u32,
+}
+
+#[derive(Serialize, Deserialize, Default, Clone, Copy, PartialEq, Eq, Debug)]
+pub enum CategoriaComando {
+    Instalacao,
+    #[default]
+    Desenvolvimento,
+    Compilacao,
+    Testes,
+    Outros,
+}
+
+impl CategoriaComando {
+    pub const TODAS: [Self; 5] = [
+        Self::Instalacao,
+        Self::Desenvolvimento,
+        Self::Compilacao,
+        Self::Testes,
+        Self::Outros,
+    ];
+
+    pub fn texto(&self) -> &'static str {
+        match self {
+            Self::Instalacao => "Instalação",
+            Self::Desenvolvimento => "Desenvolvimento",
+            Self::Compilacao => "Compilação",
+            Self::Testes => "Testes",
+            Self::Outros => "Outros",
+        }
+    }
+}
+
+/// Comando registrado como documentação copiável.
+#[derive(Serialize, Deserialize, Default, Clone, PartialEq, Debug)]
+#[serde(default)]
+pub struct Comando {
+    pub id: u32,
+    pub categoria: CategoriaComando,
+    pub titulo: String,
+    /// Uma ou mais linhas, como seriam digitadas no terminal.
+    pub comando: String,
+    /// Pasta relativa ao diretório do projeto, com `/`; vazia = raiz.
+    pub pasta: String,
+    pub observacao: String,
 }
 
 #[derive(Serialize, Deserialize, Default, PartialEq, Debug)]
@@ -69,7 +116,10 @@ pub const EDICAO: &str = if cfg!(feature = "completa") {
 
 /// Versão do formato do arquivo de dados. Aumente ao mudar a estrutura de
 /// forma que versões antigas do aplicativo não consigam preservar.
-pub const VERSAO_DADOS: u32 = 1;
+///
+/// - 1: v0.14, marca de versão, sessões e anotações.
+/// - 2: v0.16, biblioteca de comandos por projeto.
+pub const VERSAO_DADOS: u32 = 2;
 
 #[derive(Serialize, Deserialize, Debug)]
 pub struct Dados {

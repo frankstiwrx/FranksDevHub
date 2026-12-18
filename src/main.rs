@@ -4,6 +4,8 @@ mod anotacoes;
 mod armazenamento;
 #[allow(dead_code)]
 mod backup;
+#[allow(dead_code)] // biblioteca usada pela interface gráfica
+mod comandos;
 #[allow(dead_code)]
 mod configuracoes;
 mod contexto;

@@ -38,8 +38,17 @@ pub fn pasta_exportacoes() -> PathBuf {
     pasta_dados().join(PASTA_EXPORTACOES)
 }
 
+/// Carrega os dados da pasta atual. Um arquivo de formato antigo ganha antes
+/// uma cópia exata em `backups/` (ele será regravado no formato atual na
+/// próxima gravação); se a cópia falhar, nada é carregado nem gravado.
 pub fn carregar() -> Result<Dados, Box<dyn Error>> {
-    carregar_de(&caminho_dados())
+    let caminho = caminho_dados();
+    crate::backup::preservar_antes_da_migracao(
+        &pasta_dados(),
+        &caminho,
+        crate::sessoes::agora(),
+    )?;
+    carregar_de(&caminho)
 }
 
 pub fn salvar(dados: &Dados) -> Result<(), Box<dyn Error>> {

@@ -51,6 +51,13 @@ pub fn validar(dados: &Dados) -> Relatorio {
                 p.nome, repetidos
             ));
         }
+        let repetidos = duplicados(p.comandos.iter().map(|c| c.id));
+        if !repetidos.is_empty() {
+            r.erros.push(format!(
+                "IDs de comando repetidos no projeto '{}': {:?}",
+                p.nome, repetidos
+            ));
+        }
     }
     let repetidos = duplicados(dados.sessoes.iter().map(|s| s.id));
     if !repetidos.is_empty() {
@@ -112,6 +119,8 @@ pub fn normalizar(dados: &mut Dados) {
     );
     for p in &mut dados.projetos {
         p.proximo_id_tarefa = proximo(p.proximo_id_tarefa, p.tarefas.iter().map(|t| t.id).max());
+        p.proximo_id_comando =
+            proximo(p.proximo_id_comando, p.comandos.iter().map(|c| c.id).max());
     }
     if dados.versao_dados < VERSAO_DADOS {
         dados.versao_dados = VERSAO_DADOS;
@@ -121,13 +130,18 @@ pub fn normalizar(dados: &mut Dados) {
 /// Resumo curto do conteúdo, para confirmações.
 pub fn resumo(dados: &Dados) -> String {
     let tarefas: usize = dados.projetos.iter().map(|p| p.tarefas.len()).sum();
-    format!(
+    let comandos: usize = dados.projetos.iter().map(|p| p.comandos.len()).sum();
+    let mut texto = format!(
         "{} projeto(s), {} tarefa(s), {} sessão(ões), {} anotação(ões)",
         dados.projetos.len(),
         tarefas,
         dados.sessoes.len(),
         dados.anotacoes.len()
-    )
+    );
+    if comandos > 0 {
+        texto.push_str(&format!(", {} comando(s)", comandos));
+    }
+    texto
 }
 
 #[cfg(test)]
