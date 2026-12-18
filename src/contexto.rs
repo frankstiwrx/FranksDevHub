@@ -948,8 +948,10 @@ mod testes {
         assert_eq!(comandos["blocos"][1]["texto"], "cargo test");
         assert!(comandos["blocos"][1].get("nota").is_none());
 
-        let mut opcoes = Opcoes::default();
-        opcoes.comandos = false;
+        let opcoes = Opcoes {
+            comandos: false,
+            ..Default::default()
+        };
         let c = montar(&com_comandos(), 1, &opcoes, Modelo::ClaudeCode, 0).unwrap();
         assert!(secao(&c, "comandos").is_none());
     }
